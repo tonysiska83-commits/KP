@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ПЛК «Шиповка» — Единый диспетчерский инструмент</title>
+<style>
+/* ═══════════════════════════════════════════════════
+   ТОКЕНЫ
+═══════════════════════════════════════════════════ */
+:root {
+  --bg:       #111820;
+  --s1:       #1a2233;
+  --s2:       #202c3e;
+  --s3:       #273347;
+  --border:   #2d3d54;
+  --text:     #f0f6fc;
+  --muted:    #9aafca;
+  --accent:   #2f81f7;
+  --accent2:  #388bfd;
+  --green:    #3fb950;
+  --yellow:   #d29922;
+  --red:      #f85149;
+  --purple:   #bc8cff;
+  --orange:   #f0883e;
+  --cyan:     #39d0d8;
+  --r:        10px;
+  --rl:       14px;
+  --sh:       0 2px 8px rgba(0,0,0,.5);
+  --shm:      0 4px 20px rgba(0,0,0,.6);
+  --shl:      0 8px 32px rgba(0,0,0,.7);
+  --font:     'Manrope', sans-serif;
+  --mono:     'JetBrains Mono', monospace;
+  --tr:       all .18s cubic-bezier(.4,0,.2,1);
+}
+
+/* ═══════════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════════ */
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: rgba(47,129,247,.25); }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--s1); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ═══════════════════════════════════════════════════
+   PROGRESS BAR
+═══════════════════════════════════════════════════ */
+#pbar {
+  position: fixed; top: 0; left: 0; z-index: 9999;
+  height: 2px; width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--purple));
+  transition: width .3s ease;
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════ */
+#toastBox {
+  position: fixed; top: 72px; right: 20px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.toast {
+  padding: 9px 14px; border-radius: var(--r);
+  font-size: 12px; font-weight: 500;
+  box-shadow: var(--shm); border: 1px solid;
+  display: flex; align-items: center; gap: 7px;
+  animation: tIn .3s ease; max-width: 320px;
+}
+@keyframes tIn { from { transform: translateX(110%); opacity: 0; } to { transform: none; opacity: 1; } }
+.t-success { background: rgba(63,185,80,.12);  border-color: rgba(63,185,80,.25);  color: var(--green); }
+.t-error   { background: rgba(248,81,73,.12);  border-color: rgba(248,81,73,.25);  color: var(--red); }
+.t-warning { background: rgba(210,153,34,.12); border-color: rgba(210,153,34,.25); color: var(--yellow); }
+.t-info    { background: rgba(47,129,247,.12); border-color: rgba(47,129,247,.25); color: var(--accent); }
+
+/* ═══════════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════════ */
+.hdr {
+  position: sticky; top: 0; z-index: 300;
+  background: rgba(13,17,23,.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+}
+.hdr-inner {
+  max-width: 1600px; margin: 0 auto;
+  display: flex; align-items: center; gap: 12px;
+  height: 58px;
+}
+.logo-mark {
+  width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent), #1a4fa0);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 15px; font-weight: 800; color: #fff;
+  box-shadow: 0 0 0 1px rgba(47,129,247,.3);
+}
+.logo-text { font-size: 14px; font-weight: 800; color: var(--text); }
+.logo-sub  { font-size: 11px; color: var(--muted); }
+.hdr-div   { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+.hdr-module { font-size: 12px; font-weight: 600; color: var(--muted); }
+.hdr-spacer { flex: 1; }
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green); box-shadow: 0 0 6px var(--green);
+  animation: pulse 2s infinite; flex-shrink: 0;
+}
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.35;} }
+.hdr-time { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+/* kbd */
+kbd {
+  font-family: var(--mono); font-size: 10px; padding: 2px 5px;
+  border: 1px solid var(--border); border-radius: 4px;
+  background: var(--s2); color: var(--muted);
+}
+.kbd-hint { font-size: 11px; color: var(--muted); display: flex; gap: 5px; align-items: center; margin-right: 4px; }
+
+/* ═══════════════════════════════════════════════════
+   MODULE TABS (верхний уровень)
+═══════════════════════════════════════════════════ */
+.module-tabs {
+  background: var(--s1); border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  position: sticky; top: 58px; z-index: 200;
+}
+.module-tabs-inner {
+  max-width: 1600px; margin: 0 auto;
+  display: flex; gap: 0; align-items: center;
+}
+.module-tab {
+  padding: 11px 20px; font-size: 13px; font-weight: 700; cursor: pointer;
+  border-bottom: 2px solid transparent; color: var(--muted);
+  transition: var(--tr); white-space: nowrap;
+  background: none; border-top: none; border-left: none; border-right: none;
+  font-family: var(--font); letter-spacing: .01em;
+  display: flex; align-items: center; gap: 6px;
+}
+.module-tab:hover { color: var(--text); }
+.module-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.module-panel { display: none; }
+.module-panel.active { display: block; }
+
+/* ═══════════════════════════════════════════════════
+   SUB TABS (внутри модуля Дислокация)
+═══════════════════════════════════════════════════ */
+.sub-tabs-bar {
+  background: var(--bg); border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+}
+.sub-tabs-inner { max-width: 1600px; margin: 0 auto; display: flex; }
+.sub-tab {
+  padding: 8px 16px; font-size: 12px; font-weight: 600; cursor: pointer;
+  border-bottom: 2px solid transparent; color: var(--muted);
+  transition: var(--tr); white-space: nowrap;
+  background: none; border-top: none; border-left: none; border-right: none;
+  font-family: var(--font);
+}
+.sub-tab:hover { color: var(--text); }
+.sub-tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+.sub-panel { display: none; }
+.sub-panel.active { display: block; }
+
+/* ═══════════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════════ */
+.page { max-width: 1600px; margin: 0 auto; padding: 20px 24px 56px; }
+
+/* ═══════════════════════════════════════════════════
+   CARDS
+═══════════════════════════════════════════════════ */
+.card {
+  background: var(--s1); border: 1px solid var(--border);
+  border-radius: var(--rl); box-shadow: var(--sh);
+}
+.card-hdr {
+  padding: 13px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  flex-wrap: wrap;
+}
+.card-title { font-size: 12px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.card-body  { padding: 16px 18px; }
+
+/* ═══════════════════════════════════════════════════
+   KPI CARDS
+═══════════════════════════════════════════════════ */
+.kpi-row { display: grid; gap: 12px; margin-bottom: 16px; }
+.kpi-5   { grid-template-columns: repeat(5, 1fr); }
+.kpi-4   { grid-template-columns: repeat(4, 1fr); }
+.kpi-auto{ grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.kpi-card {
+  background: var(--s1); border: 1px solid var(--border);
+  border-radius: var(--rl); padding: 16px 18px;
+  position: relative; overflow: hidden; cursor: default;
+  transition: transform .2s, box-shadow .2s, border-color .2s;
+}
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--kpi-c, var(--accent));
+}
+.kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shm); border-color: rgba(47,129,247,.2); }
+.kpi-icon { position: absolute; right: 14px; top: 14px; font-size: 20px; opacity: .18; }
+.kpi-lbl  { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+.kpi-val  { font-family: var(--mono); font-size: 26px; font-weight: 700; line-height: 1; }
+.kpi-sub  { font-size: 11px; color: var(--muted); margin-top: 5px; display: flex; align-items: center; gap: 4px; }
+.kpi-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; font-weight: 700; padding: 2px 8px;
+  border-radius: 20px; line-height: 1.2;
+}
+.kpi-badge.up   { background: rgba(63,185,80,.15);  color: var(--green); }
+.kpi-badge.down { background: rgba(248,81,73,.15);  color: var(--red); }
+.kpi-badge.flat { background: rgba(125,143,163,.15);color: var(--muted); }
+
+/* ═══════════════════════════════════════════════════
+   GRID HELPERS
+═══════════════════════════════════════════════════ */
+.g2    { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.g3    { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.g65   { display: grid; grid-template-columns: 1.8fr 1fr; gap: 16px; }
+.g35   { display: grid; grid-template-columns: 1fr 1.8fr; gap: 16px; }
+.pb { display: flex; gap: 20px; align-items: flex-start; }
+.mt { margin-top: 16px; }
+.mb { margin-bottom: 16px; }
+
+/* ═══════════════════════════════════════════════════
+   SIDEBAR (Наряд-заказы)
+═══════════════════════════════════════════════════ */
+.sidebar { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; }
+.main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+
+/* ═══════════════════════════════════════════════════
+   FORM CONTROLS
+═══════════════════════════════════════════════════ */
+.field-lbl {
+  display: block; font-size: 10px; font-weight: 700; color: var(--muted);
+  letter-spacing: .04em; text-transform: uppercase; margin-bottom: 5px;
+}
+.req { color: var(--red); margin-left: 2px; }
+.ctrl {
+  width: 100%; padding: 8px 11px; border-radius: var(--r);
+  border: 1px solid var(--border); background: var(--s2); color: var(--text);
+  font-family: var(--font); font-size: 13px; outline: none; transition: var(--tr);
+}
+.ctrl:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47,129,247,.12); }
+.ctrl::placeholder { color: var(--muted); }
+.ctrl option { background: var(--s2); }
+.ctrl-sm { padding: 6px 10px; font-size: 12px; }
+
+/* ═══════════════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════════════ */
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 13px; border-radius: var(--r);
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  border: none; font-family: var(--font); transition: var(--tr);
+  white-space: nowrap; line-height: 1;
+}
+.btn:active { transform: scale(.97); }
+.btn-sm     { padding: 5px 10px; font-size: 11px; }
+.btn-xs     { padding: 3px 7px; font-size: 11px; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: var(--accent2); box-shadow: 0 0 12px rgba(47,129,247,.3); }
+.btn-success { background: rgba(63,185,80,.15);  color: var(--green);  border: 1px solid rgba(63,185,80,.25); }
+.btn-success:hover { background: rgba(63,185,80,.25); }
+.btn-warning { background: rgba(210,153,34,.15); color: var(--yellow); border: 1px solid rgba(210,153,34,.25); }
+.btn-warning:hover { background: rgba(210,153,34,.25); }
+.btn-danger  { background: rgba(248,81,73,.15);  color: var(--red);    border: 1px solid rgba(248,81,73,.25); }
+.btn-danger:hover  { background: rgba(248,81,73,.25); }
+.btn-ghost   { background: var(--s2); color: var(--muted); border: 1px solid var(--border); }
+.btn-ghost:hover   { background: var(--s3); color: var(--text); }
+
+/* ═══════════════════════════════════════════════════
+   TABLE
+═══════════════════════════════════════════════════ */
+.tbl-wrap    { overflow: auto; max-height: 680px; }
+.tbl-wrap-lg { overflow: auto; max-height: 720px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; }
+thead { position: sticky; top: 0; z-index: 10; }
+thead th {
+  background: var(--s2); border-bottom: 1px solid var(--border);
+  padding: 8px 12px; font-size: 10px; font-weight: 700;
+  color: var(--muted); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap;
+}
+tbody tr { transition: background .12s; animation: rowIn .22s ease both; }
+tbody tr:nth-child(even) { background: rgba(22,27,34,.55); }
+tbody tr:hover { background: rgba(47,129,247,.07) !important; }
+@keyframes rowIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+td {
+  padding: 8px 12px; border-bottom: 1px solid rgba(33,41,58,.6);
+  vertical-align: middle; white-space: nowrap;
+}
+.mono { font-family: var(--mono); font-size: 12px; }
+.transition-row { border-left: 3px solid var(--purple); }
+tr.row-orange td { background: rgba(240,136,62,.04) !important; }
+tr.row-red    td { background: rgba(248,81,73,.05) !important; }
+
+/* ═══════════════════════════════════════════════════
+   BADGES
+═══════════════════════════════════════════════════ */
+.badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 9px; border-radius: 20px;
+  font-size: 10px; font-weight: 700; white-space: nowrap; line-height: 1.3;
+}
+.b-blue   { background: rgba(47,129,247,.12);  color: var(--accent); border: 1px solid rgba(47,129,247,.2); }
+.b-green  { background: rgba(63,185,80,.12);   color: var(--green);  border: 1px solid rgba(63,185,80,.2); }
+.b-yellow { background: rgba(210,153,34,.12);  color: var(--yellow); border: 1px solid rgba(210,153,34,.2); }
+.b-orange { background: rgba(240,136,62,.12);  color: var(--orange); border: 1px solid rgba(240,136,62,.2); }
+.b-red    { background: rgba(248,81,73,.12);   color: var(--red);    border: 1px solid rgba(248,81,73,.2); }
+.b-purple { background: rgba(188,140,255,.12); color: var(--purple); border: 1px solid rgba(188,140,255,.2); }
+.b-muted  { background: rgba(125,143,163,.1);  color: var(--muted);  border: 1px solid rgba(125,143,163,.15); }
+.b-cyan   { background: rgba(57,208,216,.12);  color: var(--cyan);   border: 1px solid rgba(57,208,216,.2); }
+
+/* Дни на станции */
+.days-ok   { color: var(--green);  font-family: var(--mono); font-size: 12px; }
+.days-warn { color: var(--yellow); font-family: var(--mono); font-size: 12px; }
+.days-crit { color: var(--red);    font-family: var(--mono); font-size: 12px; }
+.days-na   { color: var(--muted);  font-family: var(--mono); font-size: 12px; }
+
+/* Переход */
+.scroll-tag {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 10px; font-weight: 600;
+  background: rgba(188,140,255,.12); color: var(--purple); border: 1px solid rgba(188,140,255,.2);
+}
+
+/* Светофор */
+.signal {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%; font-size: 13px; flex-shrink: 0;
+}
+.sig-green  { background: rgba(63,185,80,.18);  box-shadow: 0 0 6px rgba(63,185,80,.4); }
+.sig-yellow { background: rgba(210,153,34,.18); box-shadow: 0 0 6px rgba(210,153,34,.4); }
+.sig-orange { background: rgba(240,136,62,.18); box-shadow: 0 0 6px rgba(240,136,62,.4); }
+.sig-red    { background: rgba(248,81,73,.18);  box-shadow: 0 0 6px rgba(248,81,73,.4); }
+.sig-grey   { background: rgba(125,143,163,.18); }
+
+/* ═══════════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════════ */
+.modal-ov {
+  display: none; position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,.72); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+.modal-ov.active { display: flex; }
+.modal-box {
+  background: var(--s1); border: 1px solid var(--border);
+  border-radius: var(--rl); padding: 26px; width: 100%;
+  max-width: 520px; margin: 16px; box-shadow: var(--shl);
+  animation: mIn .22s cubic-bezier(.34,1.56,.64,1) both;
+}
+.modal-xl { max-width: 920px; max-height: 90vh; overflow-y: auto; }
+@keyframes mIn { from { opacity: 0; transform: scale(.9) translateY(-8px); } to { opacity: 1; transform: none; } }
+.modal-title  { font-size: 15px; font-weight: 700; margin-bottom: 18px; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.form-row { display: grid; gap: 10px; margin-bottom: 12px; }
+.f2 { grid-template-columns: 1fr 1fr; }
+.f3 { grid-template-columns: 1fr 1fr 1fr; }
+
+/* ═══════════════════════════════════════════════════
+   PLAN BARS (Аналитика)
+═══════════════════════════════════════════════════ */
+.dev-bar  { height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; margin-top: 5px; }
+.dev-fill { height: 100%; border-radius: 4px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+
+/* ═══════════════════════════════════════════════════
+   МАТРИЦА ДОРОГ
+═══════════════════════════════════════════════════ */
+.road-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 12px; border-radius: var(--r);
+  background: var(--s2); border: 1px solid var(--border);
+  cursor: pointer; transition: var(--tr);
+}
+.road-row:hover { border-color: rgba(47,129,247,.3); background: var(--s3); }
+.road-name { font-weight: 700; font-size: 12px; width: 160px; flex-shrink: 0; }
+.road-stations {
+  display: none; margin: 2px 0 6px 8px;
+  border-left: 2px solid var(--border); padding-left: 12px;
+}
+.road-stations.open { display: block; }
+.stn-row {
+  display: flex; align-items: center; gap: 8px; padding: 4px 0;
+  font-size: 11px; border-bottom: 1px solid rgba(33,41,58,.4);
+}
+.stn-row:last-child { border-bottom: none; }
+.stn-name { width: 160px; flex-shrink: 0; color: var(--muted); }
+
+/* ═══════════════════════════════════════════════════
+   ГАНТ
+═══════════════════════════════════════════════════ */
+.gantt-wrap { overflow-x: auto; }
+.gantt-row  { display: flex; align-items: center; min-height: 34px; border-bottom: 1px solid rgba(33,41,58,.4); }
+.gantt-lbl  { width: 110px; flex-shrink: 0; font-family: var(--mono); font-size: 11px; padding: 0 10px; color: var(--muted); }
+.gantt-tl   { flex: 1; position: relative; height: 34px; min-width: 460px; }
+.gantt-grid { position: absolute; inset: 0; display: flex; }
+.gantt-day  { flex: 1; border-right: 1px solid rgba(33,41,58,.35); display: flex; align-items: center; justify-content: center; }
+.gantt-dhdr { font-size: 9px; color: var(--muted); text-align: center; line-height: 1.2; }
+.gantt-bar  {
+  position: absolute; height: 16px; border-radius: 4px; top: 9px;
+  display: flex; align-items: center; padding: 0 6px;
+  font-size: 10px; font-weight: 600; overflow: hidden; white-space: nowrap;
+  cursor: pointer; transition: opacity .2s;
+}
+.gantt-bar:hover { opacity: .8; filter: brightness(1.15); }
+.gantt-mplan { position: absolute; top: 2px; bottom: 2px; width: 2px; border-radius: 1px; background: rgba(255,255,255,.45); }
+.gantt-meta  { position: absolute; top: 2px; bottom: 2px; width: 2px; border-radius: 1px; background: var(--accent); box-shadow: 0 0 4px var(--accent); }
+
+/* ═══════════════════════════════════════════════════
+   DEFICIT BANNER
+═══════════════════════════════════════════════════ */
+.deficit-banner {
+  background: rgba(248,81,73,.08); border: 1px solid rgba(248,81,73,.25);
+  border-radius: var(--r); padding: 10px 16px; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--red); font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════════════
+   SEC TITLE
+═══════════════════════════════════════════════════ */
+.sec-title {
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .07em;
+  margin: 18px 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 6px;
+}
+.dot-a { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+/* ═══════════════════════════════════════════════════
+   EMPTY
+═══════════════════════════════════════════════════ */
+.empty { text-align: center; padding: 40px 16px; color: var(--muted); font-size: 12px; }
+.empty-ico { font-size: 36px; opacity: .3; margin-bottom: 10px; }
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════ */
+@media (max-width: 1200px) {
+  .kpi-5 { grid-template-columns: repeat(3, 1fr); }
+  .g65,.g35 { grid-template-columns: 1fr; }
+}
+@media (max-width: 1024px) {
+  .pb { flex-direction: column; }
+  .sidebar { width: 100%; }
+  .kpi-auto { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 768px) {
+  .kpi-5,.kpi-4 { grid-template-columns: 1fr 1fr; }
+  .g2,.g3 { grid-template-columns: 1fr; }
+  .page { padding: 12px 12px 32px; }
+  .kbd-hint { display: none; }
+}
+@media print {
+  .hdr, .module-tabs, .sub-tabs-bar, .no-print { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+}
+
+/* Строка фильтров в thead таблицы контура */
+#DL_contourFilterRow td {
+  background: var(--s3);
+  border-bottom: 2px solid var(--border);
+  padding: 4px 5px;
+}
+#DL_contourFilterRow .ctrl {
+  height: 26px;
+  padding: 3px 6px;
+  font-size: 11px;
+  border-radius: 5px;
+  background: var(--s2);
+}
+#DL_contourFilterRow .ctrl:focus {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 2px rgba(57,208,216,.12);
+}
+
+
+.frozen-banner{background:rgba(240,136,62,.08);border:1px solid rgba(240,136,62,.3);
+  border-radius:var(--r);padding:10px 16px;margin-bottom:12px;}
+.daily-report-txt{width:100%;min-height:280px;resize:vertical;
+  font-family:var(--mono);font-size:12px;line-height:1.7;
+  background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  color:var(--text);padding:12px;outline:none;}
+.daily-report-txt:focus{border-color:var(--accent);}
+.turnover-bar-wrap{background:var(--border);border-radius:3px;height:6px;
+  width:90px;overflow:hidden;display:inline-block;vertical-align:middle;}
+.turnover-bar-fill{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+.deficit-row{display:flex;align-items:center;justify-content:space-between;
+  padding:8px 12px;border-radius:var(--r);background:var(--s2);
+  border:1px solid var(--border);margin-bottom:7px;font-size:11px;}
+.deficit-need{font-family:var(--mono);font-weight:700;font-size:13px;}
+.wagon-card-section{margin-bottom:16px;}
+.wagon-card-section-title{font-size:10px;font-weight:700;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;padding-bottom:6px;
+  border-bottom:1px solid var(--border);}
+
+</style>
+</head>
+<body>
+
+<div id="pbar"></div>
+<div id="toastBox"></div>
+
+<!-- ════════════════════════════════════════════════════
+     МОДАЛЬНЫЕ ОКНА
+════════════════════════════════════════════════════ -->
+
+<!-- [М1] Комментарий к вагону (Наряд) -->
+<div id="commentModal" class="modal-ov">
+  <div class="modal-box">
+    <div class="modal-title">💬 Комментарий к вагону</div>
+    <textarea id="commentText" rows="4" class="ctrl" style="resize:vertical;" placeholder="Введите комментарий…"></textarea>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('commentModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="NZ_saveComment()">Сохранить</button>
+    </div>
+  </div>
+</div><!-- /commentModal -->
+
+<!-- [М1.5] Статус вагона (Наряд) -->
+<div id="statusModal" class="modal-ov">
+  <div class="modal-box">
+    <div class="modal-title">🚃 Изменить статус вагона</div>
+    <div class="form-row f2">
+      <div>
+        <label class="field-lbl">Номер вагона</label>
+        <input id="st-wagon-num" class="ctrl" readonly style="background:var(--s3);color:var(--muted);">
+      </div>
+      <div>
+        <label class="field-lbl">Текущий статус</label>
+        <input id="st-current-status" class="ctrl" readonly style="background:var(--s3);color:var(--muted);">
+      </div>
+    </div>
+    <div class="form-row f2">
+      <div>
+        <label class="field-lbl">Новый статус <span class="req">*</span></label>
+        <select id="st-new-status" class="ctrl" onchange="NZ_onStatusChange()">
+          <option value="На ПЛК">🏭 На ПЛК</option>
+          <option value="Отправлен">✓ Отправлен</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-lbl">Дата отправления</label>
+        <input type="date" id="st-departure-date" class="ctrl" onchange="NZ_syncDepDateToDecade()">
+      </div>
+    </div>
+    <div class="form-row f2">
+      <div>
+        <label class="field-lbl">Тип груза <span class="req">*</span></label>
+        <select id="st-cargo-type" class="ctrl">
+          <option value="Порожний">□ Порожний</option>
+          <option value="Груженый">📦 Груженый</option>
+          <option value="Брак">⚠ Брак</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-lbl">Суток на станции</label>
+        <input id="st-days-count" class="ctrl" readonly style="background:var(--s3);color:var(--muted);">
+      </div>
+    </div>
+    <div id="st-decade-row" class="form-row f2" style="display:none;border-top:1px solid var(--border);padding-top:10px;margin-top:2px;">
+      <div>
+        <label class="field-lbl">Декада отправки <span class="req">*</span></label>
+        <select id="st-decade" class="ctrl">
+          <option value="1">1-я декада</option>
+          <option value="2">2-я декада</option>
+          <option value="3">3-я декада</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-lbl">Месяц отправки <span class="req">*</span></label>
+        <input type="month" id="st-departure-month" class="ctrl">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('statusModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="NZ_saveStatus()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- [М2] Месячный отчёт (Наряд) -->
+<div id="reportModal" class="modal-ov">
+  <div class="modal-box modal-xl">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;" class="no-print">
+      <div class="modal-title" style="margin-bottom:0">📊 Месячный отчёт</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('reportModal')">✕</button>
+    </div>
+    <div id="reportContent" style="color:var(--text)"></div>
+    <div class="modal-footer no-print">
+      <button class="btn btn-ghost" onclick="closeModal('reportModal')">Закрыть</button>
+      <button class="btn btn-success" onclick="NZ_exportXLSX()">⬇ Excel</button>
+      <button class="btn btn-ghost" onclick="NZ_exportCSV()">⬇ CSV</button>
+      <button class="btn btn-primary" onclick="NZ_exportPDF()">📄 PDF</button>
+      <button class="btn btn-ghost" onclick="window.print()">🖨 Печать</button>
+    </div>
+  </div>
+</div>
+
+<!-- [М3] Событие дислокации -->
+<div id="eventModal" class="modal-ov">
+  <div class="modal-box">
+    <div class="modal-title">📌 Зарегистрировать событие</div>
+    <div class="form-row f2">
+      <div>
+        <label class="field-lbl">Номер вагона <span class="req">*</span></label>
+        <input id="ev-wagon" class="ctrl" placeholder="12345678" maxlength="8" autocomplete="off">
+      </div>
+      <div>
+        <label class="field-lbl">Тип события <span class="req">*</span></label>
+        <select id="ev-type" class="ctrl" onchange="DL_onEvTypeChange()">
+          <option value="">— выберите —</option>
+          <option value="ПРИВЛЕЧЕН">ПРИВЛЕЧЕН</option>
+          <option value="ОТПРАВЛЕН_ПОСЛЕ_ВЫГРУЗКИ">ОТПРАВЛЕН ПОСЛЕ ВЫГРУЗКИ</option>
+          <option value="ПРОМЕЖУТОЧНАЯ_ДИСЛОКАЦИЯ">ПРОМЕЖУТОЧНАЯ ДИСЛОКАЦИЯ</option>
+          <option value="ПРИБЫЛ_НА_ПЛК">ПРИБЫЛ НА ПЛК</option>
+          <option value="ЗАБРАКОВАН">ЗАБРАКОВАН</option>
+          <option value="ОТПРАВЛЕН_В_РЕМОНТ">ОТПРАВЛЕН В РЕМОНТ</option>
+          <option value="НАХОЖДЕНИЕ_В_РЕМОНТЕ">НАХОЖДЕНИЕ В РЕМОНТЕ</option>
+          <option value="ПРИБЫЛ_ИЗ_РЕМОНТА">ПРИБЫЛ ИЗ РЕМОНТА</option>
+          <option value="ПОГРУЖЕН">ПОГРУЖЕН</option>
+          <option value="ОТПРАВЛЕН_С_ПЛК">ОТПРАВЛЕН С ПЛК</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row f2">
+      <div>
+        <label class="field-lbl">Дата / Время <span class="req">*</span></label>
+        <input id="ev-dt" type="datetime-local" class="ctrl">
+      </div>
+      <div>
+        <label class="field-lbl">Состояние вагона</label>
+        <select id="ev-state" class="ctrl">
+          <option value="Порожний">Порожний</option>
+          <option value="Груженый">Груженый</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row f2">
+      <div>
+        <label class="field-lbl">Дорога дислокации</label>
+        <input id="ev-road" class="ctrl" placeholder="Наименование дороги" autocomplete="off">
+      </div>
+      <div>
+        <label class="field-lbl">Станция дислокации</label>
+        <input id="ev-station" class="ctrl" placeholder="Наименование станции" autocomplete="off">
+      </div>
+    </div>
+    <div class="form-row f2">
+      <div>
+        <label class="field-lbl">Наименование оператора</label>
+        <input id="ev-operator" class="ctrl" placeholder="ФГК, ПГК, Рента и др." autocomplete="off">
+      </div>
+      <div>
+        <label class="field-lbl">Примечание</label>
+        <input id="ev-note" class="ctrl" placeholder="№ акта, ВУ-23 и др." autocomplete="off">
+      </div>
+    </div>
+    <div id="ev-plan-row" class="form-row f2" style="display:none">
+      <div>
+        <label class="field-lbl">Декада подачи на ПЛК</label>
+        <div style="display:grid;grid-template-columns:90px 1fr;gap:6px;">
+          <select id="ev-plan-decade" class="ctrl" onchange="DL_onPlanDecadeChange()">
+            <option value="1">1-я дек.</option>
+            <option value="2">2-я дек.</option>
+            <option value="3">3-я дек.</option>
+          </select>
+          <input id="ev-plan-month" type="month" class="ctrl" onchange="DL_onPlanDecadeChange()">
+        </div>
+      </div>
+      <div>
+        <label class="field-lbl">Плановая дата подачи</label>
+        <input id="ev-plan-date" type="date" class="ctrl" title="Заполняется автоматически из декады и месяца">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('eventModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="DL_saveEvent()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- [М4] История вагона -->
+<div id="historyModal" class="modal-ov">
+  <div class="modal-box modal-xl">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div class="modal-title" style="margin-bottom:0" id="historyTitle">История вагона</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('historyModal')">✕</button>
+    </div>
+    <div id="historyContent"></div>
+  </div>
+</div>
+
+
+<!-- [М5] Суточный оперативный отчёт -->
+<div id="dailyReportModal" class="modal-ov">
+  <div class="modal-box modal-xl">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div class="modal-title" style="margin-bottom:0">📋 Оперативный суточный отчёт</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('dailyReportModal')">✕</button>
+    </div>
+    <textarea id="dailyReportText" class="daily-report-txt" readonly></textarea>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('dailyReportModal')">Закрыть</button>
+      <button class="btn btn-success" onclick="
+        navigator.clipboard.writeText(el('dailyReportText').value)
+          .then(()=>showToast('Скопировано в буфер','success'))
+          .catch(()=>{el('dailyReportText').select();document.execCommand('copy');showToast('Скопировано','success');})
+      ">📋 Копировать</button>
+    </div>
+  </div>
+</div>
+
+<!-- [М6] Карточка вагона (сквозная история) -->
+<div id="wagonCardModal" class="modal-ov">
+  <div class="modal-box modal-xl">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div class="modal-title" style="margin-bottom:0" id="wagonCardTitle">🚃 Вагон</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('wagonCardModal')">✕</button>
+    </div>
+    <div id="wagonCardContent" style="max-height:70vh;overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     HEADER
+════════════════════════════════════════════════════ -->
+<header class="hdr no-print">
+  <div class="hdr-inner">
+    <div class="logo-mark">П</div>
+    <div>
+      <div class="logo-text">ПЛК «ШИПОВКА»</div>
+      <div class="logo-sub">Единый диспетчерский инструмент</div>
+    </div>
+    <div class="hdr-div"></div>
+    <span class="hdr-module" id="hdrModuleName">Наряд-заказы</span>
+    <div class="hdr-spacer"></div>
+    <span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>F</kbd> поиск &nbsp;<kbd>Ctrl</kbd>+<kbd>R</kbd> сброс</span>
+    <div class="live-dot"></div>
+    <span class="hdr-time" id="hdrTime"></span>
+    <!-- Кнопки Наряд-заказы -->
+    <div id="hdrActionsNZ" style="display:flex;gap:6px;margin-left:8px;">
+      <button class="btn btn-success btn-sm" onclick="NZ_generateReport()">📊 Отчёт</button>
+      <button class="btn btn-primary btn-sm" onclick="NZ_generateDailyReport()">📋 Суточный</button>
+      <button class="btn btn-ghost btn-sm"   onclick="NZ_exportXLSX()">⬇ Excel</button>
+      <button class="btn btn-ghost btn-sm"   onclick="NZ_exportCSV()">⬇ CSV</button>
+      <button class="btn btn-ghost btn-sm"   onclick="NZ_exportJSON()">💾 Бэкап</button>
+      <button class="btn btn-warning btn-sm" onclick="NZ_importData()">📥 Импорт</button>
+    </div>
+    <!-- Кнопки Дислокация -->
+    <div id="hdrActionsDL" style="display:none;gap:6px;margin-left:8px;">
+      <button class="btn btn-primary btn-sm" onclick="openModal('eventModal')">＋ Событие</button>
+      <button class="btn btn-success btn-sm" onclick="el('DL_xlsxInput').click()">📂 Дислокация из файла</button>
+      <button class="btn btn-ghost btn-sm"   onclick="DL_exportJSON()">💾 Бэкап</button>
+      <button class="btn btn-warning btn-sm" onclick="DL_importJSON()">📥 Импорт</button>
+    </div>
+    <input type="file" id="DL_xlsxInput" accept=".xlsx,.xls" style="display:none" onchange="DL_importDislo(event)">
+    <input type="file" id="DL_jsonInput" accept=".json,application/json" style="display:none" onchange="DL_handleImport(event)">
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════════════════
+     МОДУЛЬНЫЕ ВКЛАДКИ
+════════════════════════════════════════════════════ -->
+<div class="module-tabs no-print">
+  <div class="module-tabs-inner">
+    <button class="module-tab active" onclick="switchModule('nz')">📋 Наряд-заказы и план</button>
+    <button class="module-tab" onclick="switchModule('dl')">🗺 Дислокация и подсыл</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     МОДУЛЬ 1: НАРЯД-ЗАКАЗЫ
+════════════════════════════════════════════════════ -->
+<div id="module-nz" class="module-panel active">
+  <div class="page">
+
+    <!-- KPI -->
+    <div class="kpi-row kpi-auto mb" id="NZ_kpiGrid"></div>
+
+    <!-- Body -->
+    <div class="pb">
+
+      <!-- Sidebar -->
+      <aside class="sidebar no-print">
+        <div class="card">
+          <div class="card-hdr"><span class="card-title">Данные заказа</span></div>
+          <div class="card-body" style="padding:14px;">
+            <form id="NZ_wagonForm" style="display:flex;flex-direction:column;gap:11px;">
+              <div>
+                <label class="field-lbl">Номер вагона <span class="req">*</span></label>
+                <input type="text" id="NZ_wagonNum" required placeholder="12345678" class="ctrl" autocomplete="off" maxlength="8">
+              </div>
+              <div>
+                <label class="field-lbl">Оператор <span class="req">*</span></label>
+                <input type="text" id="NZ_operator" required placeholder="Наименование оператора" class="ctrl" autocomplete="off">
+              </div>
+              <div>
+                <label class="field-lbl">Месяц учёта</label>
+                <input type="month" id="NZ_reportMonth" required class="ctrl" onchange="NZ_changeMonth()">
+              </div>
+              <input type="hidden" id="NZ_decade" value="1">
+              <div>
+                <label class="field-lbl">Тип груза</label>
+                <select id="NZ_cargoType" class="ctrl">
+                  <option value="Порожний">Порожний</option>
+                  <option value="Груженый">Груженый</option>
+                  <option value="Брак">Брак</option>
+                </select>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div>
+                  <label class="field-lbl">Прибытие <span class="req">*</span></label>
+                  <input type="date" id="NZ_arrivalDate" required class="ctrl" onchange="NZ_autoDetectDecade()">
+                </div>
+                <div>
+                  <label class="field-lbl">Отправка</label>
+                  <input type="date" id="NZ_departureDate" class="ctrl">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:2px;">➕ Добавить вагон</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Режим переходящих: автоматический (прибыл в пред. месяце + отправлен груженым в текущем = факт текущего) -->
+
+        <div class="card">
+          <div class="card-hdr"><span class="card-title">📋 План на декады</span></div>
+          <div class="card-body" style="padding:14px;display:flex;flex-direction:column;gap:9px;">
+            <div><label class="field-lbl">1-я декада</label><input type="number" id="NZ_plan1" min="0" placeholder="0" onchange="NZ_savePlans()" class="ctrl"></div>
+            <div><label class="field-lbl">2-я декада</label><input type="number" id="NZ_plan2" min="0" placeholder="0" onchange="NZ_savePlans()" class="ctrl"></div>
+            <div><label class="field-lbl">3-я декада</label><input type="number" id="NZ_plan3" min="0" placeholder="0" onchange="NZ_savePlans()" class="ctrl"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr"><span class="card-title">📈 Аналитика</span></div>
+          <div class="card-body" style="padding:12px 14px;">
+            <div id="NZ_statsContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+        </div>
+
+        <div class="card" id="NZ_deficitCard">
+          <div class="card-hdr"><span class="card-title">🎯 Дефицит декады</span></div>
+          <div class="card-body" style="padding:12px 14px;">
+            <div id="NZ_deficitDetail"></div>
+          </div>
+        </div>
+
+        <div class="card" style="border-color:rgba(47,129,247,.2);">
+          <div class="card-hdr"><span class="card-title" style="color:var(--accent);">📅 Новый месяц</span></div>
+          <div class="card-body" style="padding:12px 14px;">
+            <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="NZ_prepareNewMonth()">Подготовить новый месяц</button>
+            <p style="font-size:11px;color:var(--muted);margin-top:7px;line-height:1.5;">Переносит незавершённые вагоны</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main area -->
+      <main class="main-area">
+        <div class="g2">
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">📊 План vs Факт (декады)</span></div>
+            <div class="card-body" style="padding:10px;overflow:hidden;"><div id="NZ_barChart" style="height:210px;"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">🔵 Распределение статусов</span></div>
+            <div class="card-body" style="padding:10px;overflow:hidden;"><div id="NZ_pieChart" style="height:210px;"></div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">🚃 Список вагонов</span>
+            <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
+              <select id="NZ_filterOperator" class="ctrl ctrl-sm" style="width:auto;" onchange="NZ_filterWagons()"><option value="">Все операторы</option></select>
+              <select id="NZ_filterDecade" class="ctrl ctrl-sm" style="width:auto;" onchange="NZ_filterWagons()">
+                <option value="all">Все декады</option>
+                <option value="1">1-я</option>
+                <option value="2">2-я</option>
+                <option value="3">3-я</option>
+              </select>
+              <select id="NZ_filterTransition" class="ctrl ctrl-sm" style="width:auto;" onchange="NZ_filterWagons()">
+                <option value="all">Все вагоны</option>
+                <option value="regular">Обычные</option>
+                <option value="transition">Переходящие</option>
+              </select>
+              <input type="text" id="NZ_searchInput" placeholder="🔍 Поиск…" class="ctrl ctrl-sm" style="width:150px;" oninput="NZ_debouncedFilter()">
+              <span id="NZ_totalCount" style="font-size:11px;color:var(--muted);white-space:nowrap;"></span>
+            </div>
+          </div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr>
+                <th>№ Вагона</th><th>Оператор</th><th>Декада</th><th>Тип груза</th>
+                <th>Статус</th><th>Прибытие</th><th>Отправка</th><th>Суток на ст.</th>
+                <th>Переход</th><th>Комментарий</th><th>Действия</th>
+              </tr></thead>
+              <tbody id="NZ_wagonTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div><!-- /module-nz -->
+
+<!-- ════════════════════════════════════════════════════
+     МОДУЛЬ 2: ДИСЛОКАЦИЯ
+════════════════════════════════════════════════════ -->
+<div id="module-dl" class="module-panel">
+
+  <!-- Вложенные вкладки -->
+  <div class="sub-tabs-bar no-print">
+    <div class="sub-tabs-inner">
+      <button class="sub-tab active" onclick="switchSubTab('dislo')">🗺 Дислокация</button>
+      <button class="sub-tab" onclick="switchSubTab('decade')">📅 Декада подачи</button>
+      <button class="sub-tab" onclick="switchSubTab('repair')">🔧 Ремонт</button>
+      <button class="sub-tab" onclick="switchSubTab('events')">📋 Журнал событий</button>
+      <button class="sub-tab" onclick="switchSubTab('turnover')">⏱ Оборот</button>
+    </div>
+  </div>
+
+  <!-- SUB: Дислокация -->
+  <div id="sub-dislo" class="sub-panel active">
+    <div class="page">
+      <div class="kpi-row kpi-auto" id="DL_kpiRow"></div>
+      <div id="DL_deficitBanner1"></div>
+      <div id="DL_frozenAlert" style="display:none;"></div>
+      <div class="g65 mt">
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">🚃 Все вагоны в контуре</span>
+            <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
+              <select id="DL_fltStatus" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderContour()">
+                <option value="">Все статусы</option>
+                <option value="Привлечен (под выгрузкой)">Привлечен (под выгрузкой)</option>
+                <option value="Привлечен (в пути порожний)">Привлечен (в пути порожний)</option>
+                <option value="На ПЛК (ожидание погрузки)">На ПЛК (ожидание погрузки)</option>
+                <option value="В ремонте (вне ПЛК)">В ремонте (вне ПЛК)</option>
+                <option value="Погружен (ожидание отправления)">Погружен (ожидание отправления)</option>
+              </select>
+              <select id="DL_fltOwner" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderContour()">
+                <option value="">Все собственники</option>
+              </select>
+              <select id="DL_fltKRState" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderContour()">
+                <option value="">Все состояния КР</option>
+              </select>
+              <select id="DL_fltRoad" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderContour()">
+                <option value="">Все дороги</option>
+              </select>
+              <input id="DL_fltSearch" class="ctrl ctrl-sm" placeholder="🔍 Поиск…" style="width:130px;" oninput="DL_renderContour()">
+              <span id="DL_contourCount" style="font-size:11px;color:var(--muted);white-space:nowrap;"></span>
+            </div>
+          </div>
+          <div class="tbl-wrap-lg">
+            <table>
+              <thead>
+                <tr>
+                  <th>Вагон</th><th>Статус</th><th>Собственник</th><th>Дорога</th><th>Станция</th>
+                  <th>Сост.</th><th>На ст., сут.</th><th>Км до</th>
+                  <th>Дорога · Ст. назначения</th><th>Расч. прибытие</th>
+                  <th>Плановая подача</th><th>НЗ</th><th>Риск</th><th>Действия</th>
+                </tr>
+                <tr id="DL_contourFilterRow" style="background:var(--s3);">
+                  <td style="padding:4px 6px;"><input id="DL_thWagon" class="ctrl ctrl-sm" placeholder="№…" style="width:100%;min-width:70px;font-family:var(--mono);font-size:11px;" oninput="DL_renderContour()"></td>
+                  <td style="padding:4px 6px;"><select id="DL_thStatus" class="ctrl ctrl-sm" style="width:100%;min-width:90px;font-size:11px;" onchange="DL_renderContour()">
+                    <option value="">Все</option>
+                    <option value="Привлечен (под выгрузкой)">Под выгрузкой</option>
+                    <option value="Привлечен (в пути порожний)">В пути пор.</option>
+                    <option value="На ПЛК (ожидание погрузки)">На ПЛК</option>
+                    <option value="В ремонте (вне ПЛК)">В ремонте</option>
+                    <option value="Погружен (ожидание отправления)">Погружен</option>
+                  </select></td>
+                  <td style="padding:4px 6px;"><select id="DL_thOwner" class="ctrl ctrl-sm" style="width:100%;min-width:80px;font-size:11px;" onchange="DL_renderContour()"><option value="">Все</option></select></td>
+                  <td style="padding:4px 6px;"><select id="DL_thRoad" class="ctrl ctrl-sm" style="width:100%;min-width:80px;font-size:11px;" onchange="DL_renderContour()"><option value="">Все</option></select></td>
+                  <td style="padding:4px 6px;"><input id="DL_thStation" class="ctrl ctrl-sm" placeholder="Станция…" style="width:100%;min-width:80px;font-size:11px;" oninput="DL_renderContour()"></td>
+                  <td style="padding:4px 6px;"><select id="DL_thState" class="ctrl ctrl-sm" style="width:100%;font-size:11px;" onchange="DL_renderContour()">
+                    <option value="">Все</option>
+                    <option value="Груженый">Груж.</option>
+                    <option value="Порожний">Пор.</option>
+                  </select></td>
+                  <td colspan="3" style="padding:4px 6px;"></td>
+                  <td style="padding:4px 6px;"><input id="DL_thArrival" class="ctrl ctrl-sm" placeholder="дд.мм…" style="width:100%;min-width:70px;font-size:11px;" oninput="DL_renderContour()"></td>
+                  <td style="padding:4px 6px;"><select id="DL_thDecade" class="ctrl ctrl-sm" style="width:100%;font-size:11px;" onchange="DL_renderContour()">
+                    <option value="">Все</option>
+                    <option value="1">1-я дек.</option>
+                    <option value="2">2-я дек.</option>
+                    <option value="3">3-я дек.</option>
+                  </select></td>
+                  <td style="padding:4px 6px;"><select id="DL_thNZ" class="ctrl ctrl-sm" style="width:100%;font-size:11px;" onchange="DL_renderContour()">
+                    <option value="">Все</option>
+                    <option value="yes">В НЗ</option>
+                    <option value="no">Нет в НЗ</option>
+                  </select></td>
+                  <td style="padding:4px 6px;"><select id="DL_thRisk" class="ctrl ctrl-sm" style="width:100%;font-size:11px;" onchange="DL_renderContour()">
+                    <option value="">Все</option>
+                    <option value="red">🔴 Срыв</option>
+                    <option value="orange">🟠 Риск</option>
+                    <option value="yellow">🟡 Грань</option>
+                    <option value="green">🟢 Норма</option>
+                    <option value="grey">⚫ Потеря</option>
+                  </select></td>
+                  <td style="padding:4px 6px;"><button class="btn btn-ghost btn-xs" onclick="DL_resetContourFilters()" title="Сбросить все фильтры" style="width:100%;">✕</button></td>
+                </tr>
+              </thead>
+              <tbody id="DL_contourTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="align-self:start;">
+          <div class="card-hdr">
+            <span class="card-title">🗺 Дорога / Станция</span>
+            <span id="DL_roadCount" style="font-size:11px;color:var(--muted);"></span>
+          </div>
+          <div class="card-body" style="padding:10px;">
+            <div id="DL_roadMatrix" style="display:flex;flex-direction:column;gap:5px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUB: Декада -->
+  <div id="sub-decade" class="sub-panel">
+    <div class="page">
+      <div class="kpi-row kpi-4 mb" id="DL_decadeKpiRow"></div>
+      <div id="DL_deficitBanner2"></div>
+      <div class="g65">
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">📅 Гант — контроль декады подачи</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input id="DL_ganttDate" type="date" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderGantt()">
+              <span style="font-size:11px;color:var(--muted);">← базовая дата</span>
+            </div>
+          </div>
+          <div class="card-body" style="padding:10px 0 0;">
+            <div class="gantt-wrap" id="DL_ganttWrap"></div>
+          </div>
+        </div>
+        <div class="card" style="align-self:start;">
+          <div class="card-hdr"><span class="card-title">В декаде подачи</span></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Вагон</th><th>Плановая дата</th><th>Δ сут.</th><th>Риск</th></tr></thead>
+              <tbody id="DL_decadeTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUB: Ремонт -->
+  <div id="sub-repair" class="sub-panel">
+    <div class="page">
+      <div class="kpi-row kpi-4 mb" id="DL_repairKpiRow"></div>
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">🔧 Вагоны в ремонте</span>
+          <span id="DL_repairCount" style="font-size:11px;color:var(--muted);"></span>
+        </div>
+        <div class="tbl-wrap-lg">
+          <table>
+            <thead><tr>
+              <th>Вагон</th><th>Дорога ремонта</th><th>Станция / Депо</th>
+              <th>Отправлен в ремонт</th><th>Суток в ремонте</th>
+              <th>Норматив, сут.</th><th>Превышение</th><th>Прогноз возврата</th><th>Примечание</th>
+            </tr></thead>
+            <tbody id="DL_repairTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUB: Журнал событий -->
+  <div id="sub-events" class="sub-panel">
+    <div class="page">
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">📋 Журнал событий дислокации</span>
+          <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
+            <select id="DL_evFltType" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderEventsTable()">
+              <option value="">Все типы</option>
+              <option value="ПРИВЛЕЧЕН">ПРИВЛЕЧЕН</option>
+              <option value="ОТПРАВЛЕН_ПОСЛЕ_ВЫГРУЗКИ">ОТПРАВЛЕН ПОСЛЕ ВЫГРУЗКИ</option>
+              <option value="ПРОМЕЖУТОЧНАЯ_ДИСЛОКАЦИЯ">ПРОМЕЖУТОЧНАЯ ДИСЛОКАЦИЯ</option>
+              <option value="ПРИБЫЛ_НА_ПЛК">ПРИБЫЛ НА ПЛК</option>
+              <option value="ЗАБРАКОВАН">ЗАБРАКОВАН</option>
+              <option value="ОТПРАВЛЕН_В_РЕМОНТ">ОТПРАВЛЕН В РЕМОНТ</option>
+              <option value="НАХОЖДЕНИЕ_В_РЕМОНТЕ">НАХОЖДЕНИЕ В РЕМОНТЕ</option>
+              <option value="ПРИБЫЛ_ИЗ_РЕМОНТА">ПРИБЫЛ ИЗ РЕМОНТА</option>
+              <option value="ПОГРУЖЕН">ПОГРУЖЕН</option>
+              <option value="ОТПРАВЛЕН_С_ПЛК">ОТПРАВЛЕН С ПЛК</option>
+            </select>
+            <input id="DL_evFltWagon" class="ctrl ctrl-sm" placeholder="🔍 № вагона" style="width:120px;" oninput="DL_renderEventsTable()">
+            <button class="btn btn-danger btn-sm" onclick="if(confirm('Очистить журнал?')){DL_DB.events=[];DL_saveDB();DL_renderAll();}">🗑 Очистить</button>
+            <span id="DL_evCount" style="font-size:11px;color:var(--muted);white-space:nowrap;"></span>
+          </div>
+        </div>
+        <div class="tbl-wrap-lg">
+          <table>
+            <thead><tr>
+              <th>Вагон</th><th>Тип события</th><th>Дата / Время</th>
+              <th>Дорога</th><th>Станция</th><th>Состояние</th><th>Оператор</th><th>Примечание</th><th></th>
+            </tr></thead>
+            <tbody id="DL_eventsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- SUB: Оборот -->
+  <div id="sub-turnover" class="sub-panel">
+    <div class="page">
+      <div class="kpi-row kpi-4 mb" id="DL_turnoverKpiRow"></div>
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">⏱ Оборот вагона по операторам (привлечение → отправка с ПЛК)</span>
+          <span style="font-size:11px;color:var(--muted)">Сут. = дней от ПРИВЛЕЧЕН до ОТПРАВЛЕН С ПЛК</span>
+        </div>
+        <div class="tbl-wrap-lg" id="DL_turnoverContent">
+          <div class="empty"><div class="empty-ico">⏱</div>Нет данных</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /module-dl -->
+
+<input type="file" id="NZ_importFile" accept=".json" style="display:none" onchange="NZ_handleImport(event)">
+
+<!-- ════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════ -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="vendor.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
