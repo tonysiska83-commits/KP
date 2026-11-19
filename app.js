@@ -636,49 +636,174 @@ function NZ_generateReport(){
   const braks=[1,2,3].map(d => ws.filter(w => w.decade===d&&w.status==='Отправлен'&&w.cargoType==='Брак').length);
   const tP=plans.reduce((a,b)=>a+b,0), tF=facts.reduce((a,b)=>a+b,0);
   const tBrk=braks.reduce((a,b)=>a+b,0);
-  const tRows=ws.map(w => {const d=NZ_calcDays(w);return `<tr style="border-bottom:1px solid #333">
-    <td style="padding:5px 9px;font-family:monospace">${escH(w.num)}</td>
-    <td style="padding:5px 9px">${escH(w.operator)}</td>
-    <td style="padding:5px 9px;text-align:center">${w.decade}</td>
-    <td style="padding:5px 9px">${escH(w.cargoType)}</td>
-    <td style="padding:5px 9px">${escH(w.status)}</td>
-    <td style="padding:5px 9px;font-family:monospace">${fmtIso(w.arrivalDate)}</td>
-    <td style="padding:5px 9px;font-family:monospace">${fmtIso(w.departureDate)}</td>
-    <td style="padding:5px 9px;text-align:center">${d!==null?d:'—'}</td>
-    <td style="padding:5px 9px">${w.isTransition?'Да':'—'}</td>
-  </tr>`;}).join('');
-  el('reportContent').innerHTML=`
-    <div style="color:var(--text);font-family:var(--font)">
-      <h2 style="font-size:17px;font-weight:800;margin-bottom:3px">Отчёт ${APP_TITLE}</h2>
-      <p style="color:var(--muted);font-size:11px;margin-bottom:16px">Период: ${m} | ${new Date().toLocaleString('ru-RU')}</p>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px">
-        ${[1,2,3].map(d=>`<div style="background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:12px">
-          <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px">${d}-я декада</div>
-          <div style="font-size:20px;font-weight:700;font-family:var(--mono)">${facts[d-1]}</div>
-          <div style="font-size:11px;color:var(--muted)">из ${plans[d-1]} план</div>
-          <div style="margin-top:5px;font-size:12px;font-weight:700;color:${facts[d-1]>=plans[d-1]?'var(--green)':'var(--red)'}">
-            ${plans[d-1]>0?Math.round(facts[d-1]/plans[d-1]*100):0}%</div>
-        </div>`).join('')}
+  const pct = tP > 0 ? Math.round(tF / tP * 100) : 0;
+  const trCnt = ws.filter(w => w.isTransition).length;
+  const onSt = ws.filter(w => w.status === 'На ПЛК').length;
+  const sent = ws.filter(w => w.status === 'Отправлен').length;
+  const nowStr = new Date().toLocaleString('ru-RU', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  });
+
+  const decadeNames = ['1-я декада (1–10 число)', '2-я декада (11–20 число)', '3-я декада (21–конец месяца)'];
+
+  const tRows = ws.map(w => {
+    const d = NZ_calcDays(w);
+    const stBadge = w.status === 'На ПЛК'
+      ? '<span class="rep-badge rep-b-green">🏭 На ПЛК</span>'
+      : w.status === 'Отправлен'
+        ? '<span class="rep-badge rep-b-blue">✓ Отправлен</span>'
+        : `<span class="rep-badge rep-b-gray">${escH(w.status)}</span>`;
+
+    const cgBadge = w.cargoType === 'Груженый'
+      ? '<span class="rep-badge rep-b-blue">📦 Груженый</span>'
+      : w.cargoType === 'Брак'
+        ? '<span class="rep-badge rep-b-red">⚠ Брак</span>'
+        : '<span class="rep-badge rep-b-gray">□ Порожний</span>';
+
+    const trBadge = w.isTransition
+      ? '<span class="rep-badge rep-b-purple">↗ Переход</span>'
+      : '<span style="color:var(--muted)">—</span>';
+
+    const daysHtml = d !== null
+      ? (d > 3
+          ? `<span style="font-family:var(--mono);font-weight:700;color:var(--orange)">${d} сут</span>`
+          : `<span style="font-family:var(--mono)">${d} сут</span>`)
+      : '<span style="color:var(--muted)">—</span>';
+
+    return `<tr>
+      <td><span class="rep-wag-chip">${escH(w.num)}</span></td>
+      <td style="font-weight:600">${escH(w.operator)}</td>
+      <td style="text-align:center"><span class="rep-badge rep-b-gray">${w.decade}</span></td>
+      <td>${cgBadge}</td>
+      <td>${stBadge}</td>
+      <td style="font-family:var(--mono);font-size:11px">${fmtIso(w.arrivalDate) || '—'}</td>
+      <td style="font-family:var(--mono);font-size:11px">${fmtIso(w.departureDate) || '—'}</td>
+      <td style="text-align:center">${daysHtml}</td>
+      <td style="text-align:center">${trBadge}</td>
+    </tr>`;
+  }).join('');
+
+  el('reportContent').innerHTML = `
+    <div style="font-family:var(--font)">
+      <!-- ШАПКА ДАШБОРДА -->
+      <div class="rep-hdr">
+        <div class="rep-title-box">
+          <div class="rep-badge-pill">📊 Месячный сводный отчёт</div>
+          <div class="rep-main-title">${escH(APP_TITLE)}</div>
+          <div class="rep-sub-meta">
+            <span class="rep-meta-chip">📅 Период: <strong style="color:#fff">${escH(m)}</strong></span>
+            <span class="rep-meta-chip">🕒 Сформирован: ${nowStr}</span>
+            <span class="rep-meta-chip">🟢 Режим: План / Факт</span>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Общее выполнение</div>
+          <div style="font-family:var(--mono);font-size:28px;font-weight:800;color:${pct>=100?'var(--green)':pct>=75?'var(--yellow)':'var(--red)'}">
+            ${pct}%
+          </div>
+          <div style="font-size:11px;color:var(--muted)">${tF} из ${tP} ваг.</div>
+        </div>
       </div>
-      <div style="display:flex;gap:20px;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px">
-        <div><div style="font-size:10px;color:var(--muted)">Итого план</div><div style="font-size:18px;font-weight:700">${tP}</div></div>
-        <div><div style="font-size:10px;color:var(--muted)">Итого факт</div><div style="font-size:18px;font-weight:700;color:var(--green)">${tF}</div></div>
-        <div><div style="font-size:10px;color:var(--muted)">% выполнения</div><div style="font-size:18px;font-weight:700;color:${tF>=tP?'var(--green)':'var(--red)'}">
-          ${tP>0?Math.round(tF/tP*100):0}%</div></div>
-        <div><div style="font-size:10px;color:var(--muted)">Переходящих</div><div style="font-size:18px;font-weight:700;color:var(--purple)">${ws.filter(w => w.isTransition).length}</div></div>
-        <div><div style="font-size:10px;color:var(--muted)">На ПЛК</div><div style="font-size:18px;font-weight:700;color:var(--yellow)">${ws.filter(w => w.status==='На ПЛК').length}</div></div>
-        ${tBrk>0?`<div><div style="font-size:10px;color:var(--red)">Отпр. в брак</div><div style="font-size:18px;font-weight:700;color:var(--red)">${tBrk}</div></div>`:''}
+
+      <!-- KPI КАРТОЧКИ -->
+      <div class="rep-kpi-grid">
+        <div class="rep-kpi-tile" style="border-top:3px solid var(--accent)">
+          <div class="rep-kpi-tile-lbl"><span>Итого план</span><span>🎯</span></div>
+          <div class="rep-kpi-tile-val" style="color:#fff">${tP}</div>
+          <div class="rep-kpi-tile-sub">Вагонов по наряду</div>
+        </div>
+        <div class="rep-kpi-tile" style="border-top:3px solid var(--green)">
+          <div class="rep-kpi-tile-lbl"><span>Итого факт</span><span>🚀</span></div>
+          <div class="rep-kpi-tile-val" style="color:var(--green)">${tF}</div>
+          <div class="rep-kpi-tile-sub">${pct}% от плана месяца</div>
+        </div>
+        <div class="rep-kpi-tile" style="border-top:3px solid var(--yellow)">
+          <div class="rep-kpi-tile-lbl"><span>На путях ПЛК</span><span>🏭</span></div>
+          <div class="rep-kpi-tile-val" style="color:var(--yellow)">${onSt}</div>
+          <div class="rep-kpi-tile-sub">Текущий остаток на путях</div>
+        </div>
+        <div class="rep-kpi-tile" style="border-top:3px solid var(--accent2)">
+          <div class="rep-kpi-tile-lbl"><span>Отправлено</span><span>✓</span></div>
+          <div class="rep-kpi-tile-val" style="color:#79c0ff">${sent}</div>
+          <div class="rep-kpi-tile-sub">Завершено операций</div>
+        </div>
+        <div class="rep-kpi-tile" style="border-top:3px solid var(--purple)">
+          <div class="rep-kpi-tile-lbl"><span>Переходящих</span><span>↗</span></div>
+          <div class="rep-kpi-tile-val" style="color:var(--purple)">${trCnt}</div>
+          <div class="rep-kpi-tile-sub">С прошлого месяца</div>
+        </div>
+        ${tBrk > 0 ? `
+        <div class="rep-kpi-tile" style="border-top:3px solid var(--red)">
+          <div class="rep-kpi-tile-lbl"><span>Брак / Дефекты</span><span>⚠</span></div>
+          <div class="rep-kpi-tile-val" style="color:var(--red)">${tBrk}</div>
+          <div class="rep-kpi-tile-sub">Вагонов с браком</div>
+        </div>` : ''}
       </div>
-      <div style="overflow:auto;max-height:380px;border-radius:8px;border:1px solid var(--border)">
-        <table style="width:100%;border-collapse:collapse;font-size:11px">
-          <thead><tr style="background:var(--s2)">
-            ${['Вагон','Оператор','Дек.','Груз','Статус','Прибытие','Отправка','Суток','Переход']
-              .map(h=>`<th style="padding:7px 9px;text-align:left;color:var(--muted);font-size:10px;text-transform:uppercase">${h}</th>`).join('')}
-          </tr></thead>
-          <tbody>${tRows}</tbody>
-        </table>
+
+      <!-- ВЫПОЛНЕНИЕ ПО ДЕКАДАМ -->
+      <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">
+        Динамика подачи по декадам
+      </div>
+      <div class="rep-decades-grid">
+        ${[1,2,3].map(d => {
+          const p = plans[d-1];
+          const f = facts[d-1];
+          const decPct = p > 0 ? Math.round(f / p * 100) : 0;
+          const isDone = f >= p;
+          const barColor = isDone ? 'var(--green)' : decPct >= 75 ? 'var(--yellow)' : 'var(--red)';
+          return `
+            <div class="rep-decade-card">
+              <div class="rep-dec-hdr">
+                <span class="rep-dec-name">${decadeNames[d-1]}</span>
+                <span class="rep-badge ${isDone ? 'rep-b-green' : 'rep-b-yellow'}">
+                  ${isDone ? '✓ План закрыт' : `Остаток: ${Math.max(0, p - f)}`}
+                </span>
+              </div>
+              <div class="rep-dec-numbers">
+                <div class="rep-dec-fact">${f}</div>
+                <div class="rep-dec-plan">/ ${p} план (${decPct}%)</div>
+              </div>
+              <div class="rep-pbar-bg">
+                <div class="rep-pbar-fill" style="width:${Math.min(100, decPct)}%;background:${barColor}"></div>
+              </div>
+              <div class="rep-dec-footer">
+                <span style="color:var(--muted)">Факт выполнения:</span>
+                <strong style="color:${barColor}">${decPct}%</strong>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>
+
+      <!-- ТАБЛИЦА ВАГОНОВ -->
+      <div class="rep-table-box">
+        <div class="rep-table-hdr">
+          <span class="rep-table-title">Реестр вагонов отчётного периода (${ws.length} записей)</span>
+          <span style="font-size:11px;color:var(--muted)">Показаны все вагоны за месяц ${escH(m)}</span>
+        </div>
+        <div class="rep-table-scroll">
+          <table class="rep-modern-tbl">
+            <thead>
+              <tr>
+                <th>Вагон</th>
+                <th>Оператор</th>
+                <th style="text-align:center">Дек.</th>
+                <th>Груз</th>
+                <th>Статус</th>
+                <th>Прибытие</th>
+                <th>Отправление</th>
+                <th style="text-align:center">Суток</th>
+                <th style="text-align:center">Переход</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tRows.length ? tRows : '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--muted)">Нет данных за выбранный месяц</td></tr>'}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>`;
+
   openModal('reportModal');
 }
 
@@ -1807,6 +1932,43 @@ function NZ_refreshOperatorFilter(){
 }
 
 // ── [4] Суточный оперативный отчёт ──
+function switchDailyView(view) {
+  const vis = el('dailyReportVisual');
+  const txt = el('dailyReportTextView');
+  const bV = el('btnDailyVisual');
+  const bT = el('btnDailyText');
+  if (!vis || !txt) return;
+  if (view === 'visual') {
+    vis.style.display = 'block';
+    txt.style.display = 'none';
+    if (bV) bV.classList.add('active');
+    if (bT) bT.classList.remove('active');
+  } else {
+    vis.style.display = 'none';
+    txt.style.display = 'block';
+    if (bV) bV.classList.remove('active');
+    if (bT) bT.classList.add('active');
+  }
+}
+
+function copyDailyReport() {
+  const ta = el('dailyReportText');
+  if (!ta || !ta.value) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ta.value)
+      .then(() => showToast('Сводка скопирована в буфер обмена', 'success'))
+      .catch(() => {
+        ta.select();
+        document.execCommand('copy');
+        showToast('Сводка скопирована', 'success');
+      });
+  } else {
+    ta.select();
+    document.execCommand('copy');
+    showToast('Сводка скопирована', 'success');
+  }
+}
+
 function NZ_generateDailyReport() {
   const m   = el('NZ_reportMonth').value || NZ.currentMonth;
   const ws  = NZ_getMonthWagons();
@@ -1841,6 +2003,7 @@ function NZ_generateDailyReport() {
   const decPlan   = plans[dec - 1];
   const decFact   = facts[dec - 1];
   const decRemain = Math.max(0, decPlan - decFact);
+  const decPct    = decPlan > 0 ? Math.round(decFact / decPlan * 100) : 0;
 
   const dateStr = now.toLocaleString('ru-RU', {
     day: '2-digit', month: '2-digit', year: 'numeric',
@@ -1883,6 +2046,107 @@ function NZ_generateDailyReport() {
   ].filter(l => l !== '');
 
   el('dailyReportText').value = report.join('\n');
+
+  // Формируем современный интерактивный дашборд
+  if (el('dailyReportVisual')) {
+    el('dailyReportVisual').innerHTML = `
+      <div style="font-family:var(--font)">
+        <!-- Шапка -->
+        <div class="rep-hdr">
+          <div class="rep-title-box">
+            <div class="rep-badge-pill">📋 Оперативная суточная сводка</div>
+            <div class="rep-main-title">${escH(APP_TITLE)}</div>
+            <div class="rep-sub-meta">
+              <span class="rep-meta-chip">🕒 Сформировано: <strong>${dateStr}</strong></span>
+              <span class="rep-meta-chip">📅 Текущая декада: <strong>${dec}-я</strong></span>
+              <span class="rep-meta-chip">🗓 Месяц: <strong>${escH(m)}</strong></span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+            <span class="rep-badge ${decPct>=100?'rep-b-green':decPct>=70?'rep-b-yellow':'rep-b-red'}" style="font-size:12px;padding:4px 10px">
+              ${dec}-я декада: ${decPct}% выполнения
+            </span>
+            <span style="font-size:11px;color:var(--muted)">Остаток к подаче: <strong>${decRemain} ваг.</strong></span>
+          </div>
+        </div>
+
+        <!-- Ключевые блоки -->
+        <div class="rep-kpi-grid">
+          <div class="rep-kpi-tile" style="border-top:3px solid var(--accent)">
+            <div class="rep-kpi-tile-lbl"><span>План ${dec}-й дек.</span><span>🎯</span></div>
+            <div class="rep-kpi-tile-val" style="color:#fff">${decPlan}</div>
+            <div class="rep-kpi-tile-sub">Факт: <strong style="color:var(--green);margin-left:3px">${decFact}</strong></div>
+          </div>
+          <div class="rep-kpi-tile" style="border-top:3px solid var(--yellow)">
+            <div class="rep-kpi-tile-lbl"><span>На ПЛК (всего)</span><span>🏭</span></div>
+            <div class="rep-kpi-tile-val" style="color:var(--yellow)">${onPlkTotal}</div>
+            <div class="rep-kpi-tile-sub">Ожидают погрузки</div>
+          </div>
+          <div class="rep-kpi-tile" style="border-top:3px solid var(--cyan)">
+            <div class="rep-kpi-tile-lbl"><span>Погружено</span><span>📦</span></div>
+            <div class="rep-kpi-tile-val" style="color:var(--cyan)">${loaded}</div>
+            <div class="rep-kpi-tile-sub">Готовы к отправке</div>
+          </div>
+          <div class="rep-kpi-tile" style="border-top:3px solid var(--accent2)">
+            <div class="rep-kpi-tile-lbl"><span>В пути (подсыл)</span><span>🛤</span></div>
+            <div class="rep-kpi-tile-val" style="color:#79c0ff">${inWay}</div>
+            <div class="rep-kpi-tile-sub">Порожние на подходе</div>
+          </div>
+          <div class="rep-kpi-tile" style="border-top:3px solid var(--purple)">
+            <div class="rep-kpi-tile-lbl"><span>Под выгрузкой</span><span>🔄</span></div>
+            <div class="rep-kpi-tile-val" style="color:var(--purple)">${underUnload}</div>
+            <div class="rep-kpi-tile-sub">Операции выгрузки</div>
+          </div>
+        </div>
+
+        <!-- Предупреждения и списки -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:16px;">
+          <!-- Прибытие сегодня -->
+          <div style="background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:14px;">
+            <div style="font-size:11px;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;display:flex;align-items:center;gap:6px">
+              <span>🔔 Ожидаемое прибытие сегодня</span>
+              <span class="rep-badge rep-b-blue">${expectedToday.length}</span>
+            </div>
+            ${expectedToday.length > 0
+              ? `<div style="display:flex;flex-wrap:wrap;gap:6px">
+                  ${expectedToday.map(w => `<span class="rep-wag-chip" style="cursor:pointer" onclick="DL_showHistory('${escH(w)}')">${escH(w)}</span>`).join('')}
+                 </div>`
+              : '<div style="font-size:12px;color:var(--muted)">На сегодня прибытий не запланировано</div>'}
+          </div>
+
+          <!-- Замерли в пути -->
+          <div style="background:var(--s2);border:1px solid ${frozen.length?'rgba(240,136,62,.3)':'var(--border)'};border-radius:var(--r);padding:14px;">
+            <div style="font-size:11px;font-weight:700;color:${frozen.length?'var(--orange)':'var(--muted)'};text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;display:flex;align-items:center;gap:6px">
+              <span>⚠️ Замерли в пути (>72 ч)</span>
+              <span class="rep-badge ${frozen.length?'rep-b-yellow':'rep-b-gray'}">${frozen.length}</span>
+            </div>
+            ${frozen.length > 0
+              ? `<div style="display:flex;flex-wrap:wrap;gap:6px">
+                  ${frozen.map(w => `<span class="rep-wag-chip" style="color:var(--orange);border-color:rgba(240,136,62,.3);cursor:pointer" onclick="DL_showHistory('${escH(w.wagon)}')">${escH(w.wagon)} (${w.hoursAtStation}ч)</span>`).join('')}
+                 </div>`
+              : '<div style="font-size:12px;color:var(--muted)">Вагонов с задержкой более 72 часов нет</div>'}
+          </div>
+        </div>
+
+        ${brkNZ > 0 ? `
+        <div style="background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.25);border-radius:var(--r);padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;gap:10px">
+          <span style="font-size:16px">🚫</span>
+          <div style="font-size:12px;color:var(--red);font-weight:600">
+            В текущем месяце выявлено бракованных вагонов: ${brkNZ} ваг.
+          </div>
+        </div>` : ''}
+
+        <!-- Подпись -->
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);font-size:11px;color:var(--muted);flex-wrap:wrap;gap:8px">
+          <div>Сводка сформирована автоматически для смены дежурного диспетчера</div>
+          <div style="font-weight:700;color:var(--text)">Диспетчер: ${escH(APP_TITLE)}</div>
+        </div>
+      </div>`;
+  }
+
+  // Переключаем по умолчанию на визуальный вид
+  switchDailyView('visual');
+
   openModal('dailyReportModal');
 }
 
