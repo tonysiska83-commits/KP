@@ -592,8 +592,6 @@ tr.row-red    td { background: rgba(248,81,73,.05) !important; }
   </div>
 </div>
 
-</div>
-
 <!-- [М2] Месячный отчёт (Наряд) -->
 <div id="reportModal" class="modal-ov">
   <div class="modal-box modal-xl">
@@ -902,6 +900,7 @@ tr.row-red    td { background: rgba(248,81,73,.05) !important; }
                 <option value="transition">Переходящие</option>
               </select>
               <input type="text" id="NZ_searchInput" placeholder="🔍 Поиск…" class="ctrl ctrl-sm" style="width:150px;" oninput="NZ_debouncedFilter()">
+              <button class="btn btn-ghost btn-sm" onclick="NZ_resetFilters()" title="Сбросить фильтры (Esc)">✕</button>
               <span id="NZ_totalCount" style="font-size:11px;color:var(--muted);white-space:nowrap;"></span>
             </div>
           </div>
@@ -965,7 +964,8 @@ tr.row-red    td { background: rgba(248,81,73,.05) !important; }
               <select id="DL_fltRoad" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderContour()">
                 <option value="">Все дороги</option>
               </select>
-              <input id="DL_fltSearch" class="ctrl ctrl-sm" placeholder="🔍 Поиск…" style="width:130px;" oninput="DL_renderContour()">
+              <input id="DL_fltSearch" class="ctrl ctrl-sm" placeholder="🔍 Поиск…" style="width:130px;" oninput="DL_debouncedContour()">
+              <button class="btn btn-ghost btn-sm" onclick="DL_resetContourFilters()" title="Сбросить фильтры (Esc)">✕</button>
               <span id="DL_contourCount" style="font-size:11px;color:var(--muted);white-space:nowrap;"></span>
             </div>
           </div>
@@ -979,7 +979,7 @@ tr.row-red    td { background: rgba(248,81,73,.05) !important; }
                   <th>Плановая подача</th><th>НЗ</th><th>Риск</th><th>Действия</th>
                 </tr>
                 <tr id="DL_contourFilterRow" style="background:var(--s3);">
-                  <td style="padding:4px 6px;"><input id="DL_thWagon" class="ctrl ctrl-sm" placeholder="№…" style="width:100%;min-width:70px;font-family:var(--mono);font-size:11px;" oninput="DL_renderContour()"></td>
+                  <td style="padding:4px 6px;"><input id="DL_thWagon" class="ctrl ctrl-sm" placeholder="№…" style="width:100%;min-width:70px;font-family:var(--mono);font-size:11px;" oninput="DL_debouncedContour()"></td>
                   <td style="padding:4px 6px;"><select id="DL_thStatus" class="ctrl ctrl-sm" style="width:100%;min-width:90px;font-size:11px;" onchange="DL_renderContour()">
                     <option value="">Все</option>
                     <option value="Привлечен (под выгрузкой)">Под выгрузкой</option>
@@ -990,14 +990,14 @@ tr.row-red    td { background: rgba(248,81,73,.05) !important; }
                   </select></td>
                   <td style="padding:4px 6px;"><select id="DL_thOwner" class="ctrl ctrl-sm" style="width:100%;min-width:80px;font-size:11px;" onchange="DL_renderContour()"><option value="">Все</option></select></td>
                   <td style="padding:4px 6px;"><select id="DL_thRoad" class="ctrl ctrl-sm" style="width:100%;min-width:80px;font-size:11px;" onchange="DL_renderContour()"><option value="">Все</option></select></td>
-                  <td style="padding:4px 6px;"><input id="DL_thStation" class="ctrl ctrl-sm" placeholder="Станция…" style="width:100%;min-width:80px;font-size:11px;" oninput="DL_renderContour()"></td>
+                  <td style="padding:4px 6px;"><input id="DL_thStation" class="ctrl ctrl-sm" placeholder="Станция…" style="width:100%;min-width:80px;font-size:11px;" oninput="DL_debouncedContour()"></td>
                   <td style="padding:4px 6px;"><select id="DL_thState" class="ctrl ctrl-sm" style="width:100%;font-size:11px;" onchange="DL_renderContour()">
                     <option value="">Все</option>
                     <option value="Груженый">Груж.</option>
                     <option value="Порожний">Пор.</option>
                   </select></td>
                   <td colspan="3" style="padding:4px 6px;"></td>
-                  <td style="padding:4px 6px;"><input id="DL_thArrival" class="ctrl ctrl-sm" placeholder="дд.мм…" style="width:100%;min-width:70px;font-size:11px;" oninput="DL_renderContour()"></td>
+                  <td style="padding:4px 6px;"><input id="DL_thArrival" class="ctrl ctrl-sm" placeholder="дд.мм…" style="width:100%;min-width:70px;font-size:11px;" oninput="DL_debouncedContour()"></td>
                   <td style="padding:4px 6px;"><select id="DL_thDecade" class="ctrl ctrl-sm" style="width:100%;font-size:11px;" onchange="DL_renderContour()">
                     <option value="">Все</option>
                     <option value="1">1-я дек.</option>

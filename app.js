@@ -1,10 +1,30 @@
 'use strict';
+const APP_TITLE = 'ПЛК «Шиповка»';
+
+const generateId = () => (typeof crypto !== 'undefined' && crypto.randomUUID) 
+  ? crypto.randomUUID() 
+  : String(Date.now()) + '_' + Math.floor(Math.random() * 100000);
+
+function parseLocalDate(dateStr) {
+  if (!dateStr) return null;
+  const [y, m, d] = dateStr.slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
 /* ══════════════════════════════════════════════════
    УТИЛИТЫ (общие)
 ══════════════════════════════════════════════════ */
 function el(id)  { return document.getElementById(id); }
 function pad(n)  { return String(n).padStart(2,'0'); }
-function escH(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escH(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 function showToast(msg, type='info', duration=3200) {
   const icons = {success:'✓',error:'✕',warning:'⚠',info:'ℹ'};
@@ -88,7 +108,15 @@ function switchSubTab(id) {
    ESC + click-outside для модалок
 ══════════════════════════════════════════════════ */
 document.addEventListener('keydown', e => {
-  if (e.key==='Escape') document.querySelectorAll('.modal-ov.active').forEach(m => m.classList.remove('active'));
+  if (e.key === 'Escape') {
+    const activeModals = document.querySelectorAll('.modal-ov.active');
+    if (activeModals.length > 0) {
+      activeModals.forEach(m => m.classList.remove('active'));
+    } else {
+      NZ_resetFilters();
+      DL_resetContourFilters();
+    }
+  }
 });
 document.querySelectorAll('.modal-ov').forEach(ov => {
   ov.addEventListener('click', e => { if(e.target===ov) ov.classList.remove('active'); });
@@ -109,12 +137,13 @@ const PLOT_LAYOUT = {
 ══════════════════════════════════════════════════════════════════ */
 const NZ_STORE = {
   WAGONS:'plk_wagons_v8', PLANS:'plk_plans_v8',
-  MONTH:'plk_month_v8',   TMODE:'plk_tmode_v8'
+  MONTH:'plk_month_v8'
 };
 let NZ = {
   wagons:[], plans:{d1:0,d2:0,d3:0},
-  currentMonth:'', transitionMode:'arrival',
+  currentMonth:'',
   currentCommentId:null,
+  currentStatusId:null,
   fDecade:'all', fTransition:'all', fText:'', fOperator:''
 };
 
@@ -129,16 +158,13 @@ function NZ_init() {
     const sw=NZ_sGet(NZ_STORE.WAGONS); NZ.wagons=sw?JSON.parse(sw):[];
     const sp=NZ_sGet(NZ_STORE.PLANS);  if(sp) NZ.plans=JSON.parse(sp);
     NZ.currentMonth  = NZ_sGet(NZ_STORE.MONTH)||'';
-    NZ.transitionMode= NZ_sGet(NZ_STORE.TMODE)||'arrival';
     el('NZ_plan1').value=NZ.plans.d1 || 0;
     el('NZ_plan2').value=NZ.plans.d2 || 0;
     el('NZ_plan3').value=NZ.plans.d3 || 0;
-    if(el('NZ_transitionMode')) el('NZ_transitionMode').value=NZ.transitionMode;
     const today=new Date();
     const cm=NZ.currentMonth||(today.getFullYear()+'-'+pad(today.getMonth()+1));
     el('NZ_reportMonth').value=cm;
     if(!NZ.currentMonth){NZ.currentMonth=cm;NZ_sSet(NZ_STORE.MONTH,cm);}
-    NZ_updateTransDesc();
   } catch(e){console.error('NZ_init:',e);}
 
   el('NZ_wagonForm').addEventListener('submit',e => {e.preventDefault();NZ_addWagon();});
@@ -149,16 +175,17 @@ function NZ_init() {
       e.preventDefault();
       const s=el('NZ_searchInput'); if(s){s.focus();s.select();}
     }
-    if(e.ctrlKey&&e.key==='r'){
-      e.preventDefault();
-      el('NZ_searchInput').value='';
-      el('NZ_filterDecade').value='all';
-      el('NZ_filterTransition').value='all';
-      NZ.fText='';NZ.fDecade='all';NZ.fTransition='all';
-      NZ_renderTable();
-      showToast('Фильтры сброшены','info');
-    }
   });
+}
+
+function NZ_resetFilters(){
+  const s = el('NZ_searchInput'); if(s) s.value = '';
+  const d = el('NZ_filterDecade'); if(d) d.value = 'all';
+  const tr = el('NZ_filterTransition'); if(tr) tr.value = 'all';
+  const op = el('NZ_filterOperator'); if(op) op.value = '';
+  NZ.fText = ''; NZ.fDecade = 'all'; NZ.fTransition = 'all'; NZ.fOperator = '';
+  NZ_renderTable();
+  showToast('Фильтры сброшены', 'info');
 }
 
 // NZ_debouncedFilter объявлена как function-обёртка для безопасного hoisting
@@ -198,7 +225,7 @@ function NZ_addWagon(){
   if(num.length!==8||isNaN(Number(num))){showToast('Номер вагона: 8 цифр','error');setProgress(0);return;}
   if(dep&&dep<arr){showToast('Дата отправки раньше прибытия','error');setProgress(0);return;}
   const w={
-    id:Date.now()+Math.random(), num, operator:op, reportMonth:mon,
+    id:generateId(), num, operator:op, reportMonth:mon,
     decade:parseInt(el('NZ_decade').value),
     cargoType:el('NZ_cargoType').value,
     arrivalDate:arr, departureDate:dep||'',
@@ -228,14 +255,14 @@ function NZ_isFact({ status, cargoType } = {}) {
 
 function NZ_deleteWagon(id){
   if(!confirm('Удалить вагон?')) return;
-  NZ.wagons=NZ.wagons.filter(w => w.id!==id);
+  NZ.wagons=NZ.wagons.filter(w => String(w.id)!==String(id));
   NZ_saveWagons(); NZ_renderAllFull();
   showToast('Вагон удалён','warning');
 }
 
 function NZ_toggleStatus(id){
-  const w=NZ.wagons.find(w => w.id===id); if(!w) return;
-  NZ.currentStatusId=id;
+  const w=NZ.wagons.find(w => String(w.id)===String(id)); if(!w) return;
+  NZ.currentStatusId=String(id);
   el('st-wagon-num').value=w.num;
   el('st-current-status').value=w.status;
   el('st-new-status').value=w.status==='На ПЛК'?'Отправлен':'На ПЛК';
@@ -284,7 +311,7 @@ function NZ_onStatusChange(){
 }
 
 function NZ_saveStatus() {
-  const w = NZ.wagons.find(({ id }) => id === NZ.currentStatusId) ?? null;
+  const w = NZ.wagons.find(({ id }) => String(id) === String(NZ.currentStatusId)) ?? null;
   if (!w) return;
   const newSt   = el('st-new-status').value;
   const depDate = el('st-departure-date').value;
@@ -313,13 +340,13 @@ function NZ_saveStatus() {
 }
 
 function NZ_openCommentModal(id){
-  const w=NZ.wagons.find(w => w.id===id); if(!w) return;
-  NZ.currentCommentId=id;
+  const w=NZ.wagons.find(w => String(w.id)===String(id)); if(!w) return;
+  NZ.currentCommentId=String(id);
   el('commentText').value=w.comment || '';
   openModal('commentModal');
 }
 function NZ_saveComment(){
-  const w=NZ.wagons.find(w => w.id===NZ.currentCommentId);
+  const w=NZ.wagons.find(w => String(w.id)===String(NZ.currentCommentId));
   if(w){w.comment=el('commentText').value.trim();NZ_saveWagons();NZ_renderAll();}
   closeModal('commentModal');
   showToast('Комментарий сохранён','success');
@@ -329,17 +356,6 @@ function NZ_savePlans(){
   NZ.plans={d1:parseInt(el('NZ_plan1').value)||0,d2:parseInt(el('NZ_plan2').value)||0,d3:parseInt(el('NZ_plan3').value)||0};
   NZ_sSet(NZ_STORE.PLANS,JSON.stringify(NZ.plans));
   NZ_renderAll();
-}
-function NZ_changeTransitionMode(){
-  NZ.transitionMode=el('NZ_transitionMode').value;
-  NZ_sSet(NZ_STORE.TMODE,NZ.transitionMode);
-  NZ_updateTransDesc(); NZ_renderAll();
-}
-function NZ_updateTransDesc(){
-  const d=el('NZ_transitionDesc');
-  if(d) d.textContent=NZ.transitionMode==='arrival'
-    ?'Вагон учитывается в месяце прибытия, даже если отправлен в следующем'
-    :'Вагон учитывается в месяце отправки';
 }
 function NZ_saveWagons(){NZ_sSet(NZ_STORE.WAGONS,JSON.stringify(NZ.wagons));}
 
@@ -386,8 +402,16 @@ function NZ_getFiltered() {
 // ── Расчёт суток на станции (строго индивидуально) ──
 function NZ_calcDays({ arrivalDate, departureDate } = {}) {
   if (!arrivalDate) return null;
-  const arr = new Date(arrivalDate); arr.setHours(0, 0, 0, 0);
-  const end = departureDate ? new Date(departureDate) : new Date(); end.setHours(0, 0, 0, 0);
+  const arr = parseLocalDate(arrivalDate);
+  if (!arr || isNaN(arr.getTime())) return null;
+  let end;
+  if (departureDate) {
+    end = parseLocalDate(departureDate);
+  } else {
+    const now = new Date();
+    end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+  if (!end || isNaN(end.getTime())) return null;
   const d = Math.round((end - arr) / 86400000);
   return d >= 0 ? d : null;
 }
@@ -426,7 +450,7 @@ function NZ_renderTable(){
   }
   el('NZ_wagonTbody').innerHTML=ws.map((w,i)=>`
     <tr class="${w.isTransition?'transition-row':''}" style="animation-delay:${Math.min(i*25,300)}ms">
-      <td class="mono" style="cursor:pointer;color:var(--accent)" onclick="NZ_openWagonCard('${escH(w.num)}',${w.id})" title="Открыть карточку вагона">${escH(w.num)}</td>
+      <td class="mono" style="cursor:pointer;color:var(--accent)" data-num="${escH(w.num)}" data-id="${escH(w.id)}" onclick="NZ_openWagonCard(this.dataset.num,this.dataset.id)" title="Открыть карточку вагона">${escH(w.num)}</td>
       <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;" title="${escH(w.operator)}">${escH(w.operator)}</td>
       <td>${NZ_decadeBadge(w.decade)}</td>
       <td>${NZ_cargoBadge(w.cargoType)}</td>
@@ -439,9 +463,9 @@ function NZ_renderTable(){
         ${w.comment?`<span style="font-size:11px;color:var(--muted);">${escH(w.comment.slice(0,28))}${w.comment.length>28?'…':''}</span>`:'<span style="color:var(--muted);font-size:11px;">—</span>'}
       </td>
       <td><div style="display:flex;gap:3px;">
-        <button class="btn btn-ghost btn-xs" onclick="NZ_toggleStatus(${w.id})" title="Изменить статус">⇄</button>
-        <button class="btn btn-ghost btn-xs" onclick="NZ_openCommentModal(${w.id})" title="Комментарий">💬</button>
-        <button class="btn btn-danger btn-xs" onclick="NZ_deleteWagon(${w.id})" title="Удалить">✕</button>
+        <button class="btn btn-ghost btn-xs" data-id="${escH(w.id)}" onclick="NZ_toggleStatus(this.dataset.id)" title="Изменить статус">⇄</button>
+        <button class="btn btn-ghost btn-xs" data-id="${escH(w.id)}" onclick="NZ_openCommentModal(this.dataset.id)" title="Комментарий">💬</button>
+        <button class="btn btn-danger btn-xs" data-id="${escH(w.id)}" onclick="NZ_deleteWagon(this.dataset.id)" title="Удалить">✕</button>
       </div></td>
     </tr>`).join('');
 }
@@ -585,12 +609,21 @@ function NZ_prepareNewMonth(){
   const pend=NZ.wagons.filter(w => w.reportMonth===m&&w.status==='На ПЛК');
   if(!pend.length){showToast('Нет незавершённых вагонов','warning');return;}
   if(!confirm(`Перенести ${pend.length} вагон(ов) в ${nm}?`)) return;
-  pend.forEach(w => {w.reportMonth=nm;w.isTransition=true;});
+  const copies = pend.map(w => ({
+    ...w,
+    id: generateId(),
+    reportMonth: nm,
+    isTransition: true,
+    arrivalDate: w.arrivalDate,
+    departureDate: '',
+    status: 'На ПЛК'
+  }));
+  NZ.wagons.push(...copies);
   NZ.currentMonth=nm;
   NZ_sSet(NZ_STORE.MONTH,nm);
   el('NZ_reportMonth').value=nm;
   NZ_saveWagons(); NZ_renderAll();
-  showToast(`${pend.length} вагонов перенесено в ${nm}`,'success');
+  showToast(`${copies.length} вагонов перенесено в ${nm}`,'success');
 }
 
 // ── Отчёт ──
@@ -616,7 +649,7 @@ function NZ_generateReport(){
   </tr>`;}).join('');
   el('reportContent').innerHTML=`
     <div style="color:var(--text);font-family:var(--font)">
-      <h2 style="font-size:17px;font-weight:800;margin-bottom:3px">Отчёт ПЛК «СВЕТЛЫЙ»</h2>
+      <h2 style="font-size:17px;font-weight:800;margin-bottom:3px">Отчёт ${APP_TITLE}</h2>
       <p style="color:var(--muted);font-size:11px;margin-bottom:16px">Период: ${m} | ${new Date().toLocaleString('ru-RU')}</p>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px">
         ${[1,2,3].map(d=>`<div style="background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:12px">
@@ -936,7 +969,7 @@ function NZ_exportCSV(){
 
 // ── JSON Backup ──
 function NZ_exportJSON(){
-  downloadText(JSON.stringify({wagons:NZ.wagons,plans:NZ.plans,currentMonth:NZ.currentMonth,transitionMode:NZ.transitionMode,version:8},null,2),
+  downloadText(JSON.stringify({wagons:NZ.wagons,plans:NZ.plans,currentMonth:NZ.currentMonth,version:8},null,2),
     `PLK_NZ_backup_${Date.now()}.json`,'application/json');
   showToast('Резервная копия создана','success');
 }
@@ -967,17 +1000,14 @@ function NZ_handleImport(e){
       NZ.wagons = wagons;
       NZ.plans  = data.plans || { d1:0, d2:0, d3:0 };
       NZ.currentMonth   = data.currentMonth   || NZ.currentMonth;
-      NZ.transitionMode = data.transitionMode || 'arrival';
       NZ_saveWagons();
       NZ_sSet(NZ_STORE.PLANS,JSON.stringify(NZ.plans));
       NZ_sSet(NZ_STORE.MONTH,NZ.currentMonth);
-      NZ_sSet(NZ_STORE.TMODE,NZ.transitionMode);
       el('NZ_plan1').value=NZ.plans.d1 || 0;
       el('NZ_plan2').value=NZ.plans.d2 || 0;
       el('NZ_plan3').value=NZ.plans.d3 || 0;
       el('NZ_reportMonth').value=NZ.currentMonth;
-      if(el('NZ_transitionMode')) el('NZ_transitionMode').value=NZ.transitionMode;
-      NZ_updateTransDesc(); NZ_renderAll();
+      NZ_renderAll();
       showToast(`Импортировано ${wagons.length} вагонов`,'success');
     }catch(err){
       showToast(`Ошибка импорта: ${err.message}`, 'error');
@@ -1213,16 +1243,10 @@ function DL_getNZWagonNums() {
   );
 }
 
-// ── Вагоны для контура ДЛ: скрываем тех, кто уже принят в НЗ на ПЛК ──
+// ── Вагоны для контура ДЛ: не исключаем тех, кто принят в НЗ ──
 function DL_getContourWagons() {
-  const nzNums = DL_getNZWagonNums();
   return DL_getWagonStates().filter(w => {
     if (w.status === 'Отправлен с ПЛК') return false;
-    // Вагон на ПЛК + уже есть в НЗ → убираем из дислокации, он теперь в НЗ
-    if (
-      ['На ПЛК (ожидание погрузки)', 'Погружен (ожидание отправления)'].includes(w.status) &&
-      nzNums.has(w.wagon)
-    ) return false;
     return true;
   });
 }
@@ -1233,16 +1257,13 @@ function DL_renderKPI(){
   const inWay       = ws.filter(w => w.status === 'Привлечен (в пути порожний)').length;
   const inRep       = ws.filter(w => w.status === 'В ремонте (вне ПЛК)').length;
   const loaded      = ws.filter(w => w.status === 'Погружен (ожидание отправления)').length;
-  // DL-вагоны на ПЛК, ещё не переданные в НЗ
   const onPlkDL     = ws.filter(w => ['На ПЛК (ожидание погрузки)', 'Погружен (ожидание отправления)'].includes(w.status)).length;
-  // НЗ-вагоны на ПЛК (не отправленные)
   const nzOnPlk     = NZ_getMonthWagons().filter(w => w.status === 'На ПЛК').length;
-  const onPlkTotal  = onPlkDL + nzOnPlk;
-  // Всего в контуре = DL (без переданных в НЗ) + НЗ на ПЛК
-  const totalContour = ws.length + nzOnPlk;
+  const onPlkTotal  = onPlkDL;
+  const totalContour = ws.length;
 
   el('DL_kpiRow').innerHTML=[
-    {lbl:'Всего в контуре',   val:totalContour, color:'var(--accent)', ico:'🚃', sub:'DL + принятые на ПЛК (НЗ)'},
+    {lbl:'Всего в контуре',   val:totalContour, color:'var(--accent)', ico:'🚃', sub:'вагонов в контуре'},
     {lbl:'Привлечен',         val:underUnload,  color:'var(--accent2)',ico:'📋', sub:'под выгрузкой у оператора'},
     {lbl:'В пути (подсыл)',   val:inWay,        color:'var(--cyan)',   ico:'🔀', sub:'порожние следуют к ПЛК'},
     {lbl:'На ПЛК',            val:onPlkTotal,   color:'var(--yellow)', ico:'🏭', sub:`ДЛ: ${onPlkDL} · НЗ: ${nzOnPlk}`},
@@ -1257,6 +1278,10 @@ function DL_renderKPI(){
 }
 
 // ── Таблица контура ──
+const DL_debouncedContour = debounce(() => {
+  DL_renderContour();
+}, 150);
+
 function DL_resetContourFilters(){
   ['DL_fltStatus','DL_fltOwner','DL_fltKRState','DL_fltRoad',
    'DL_thStatus','DL_thOwner','DL_thRoad','DL_thState','DL_thDecade','DL_thNZ','DL_thRisk'].forEach(id=>{
@@ -1336,7 +1361,8 @@ function DL_renderContour(){
     return ev && String(ev.planDecade)===thDecade;
   });
   if(thNZ) ws=ws.filter(w => {
-    const inNZ = !!NZ.wagons.find(({num,reportMonth})=>num===w.wagon&&reportMonth===NZ.currentMonth);
+    const inNZ = !!(NZ.wagons.find(({num,reportMonth})=>num===w.wagon&&reportMonth===NZ.currentMonth)
+      || NZ.wagons.find(({num})=>num===w.wagon));
     return thNZ==='yes' ? inNZ : !inNZ;
   });
   if(thRisk) ws=ws.filter(w => DL_calcSignal(w)===thRisk);
@@ -1352,7 +1378,11 @@ function DL_renderContour(){
     const rc  = sig === 'orange' ? 'row-orange' : sig === 'red' ? 'row-red' : '';
     const statusCell = `<span class="badge ${DL_ST_BADGE[w.status]||'b-muted'}">${DL_ST_LABEL(w.status)}</span>`
       + (w.fileStatusRaw ? `<br><span style="font-size:10px;color:var(--muted);line-height:1.2">${escH(w.fileStatusRaw)}</span>` : '');
-    const nzW = NZ.wagons.find(({num,reportMonth})=>num===w.wagon&&reportMonth===NZ.currentMonth);
+    const nzW = NZ.wagons.find(({num,reportMonth})=>num===w.wagon&&reportMonth===NZ.currentMonth)
+      || NZ.wagons.slice().reverse().find(nw=>nw.num===w.wagon);
+    const nzBadge = nzW
+      ? `<span class="badge ${nzW.status==='Отправлен'?'b-green':'b-yellow'}">В НЗ: ${escH(nzW.status)}</span>`
+      : '<span style="color:var(--muted);font-size:11px">—</span>';
     return `<tr class="${rc}" style="animation-delay:${Math.min(i*18,350)}ms">
       <td class="mono">${escH(w.wagon)}</td>
       <td style="line-height:1.6">${statusCell}</td>
@@ -1365,11 +1395,11 @@ function DL_renderContour(){
       <td style="font-size:11px">${w.destRoad||w.destStation?escH((w.destRoad||'')+(w.destRoad&&w.destStation?' · ':'')+( w.destStation||'')):'—'}</td>
       <td class="mono" style="font-size:11px">${w.calcArrival?fmtIso(w.calcArrival):'—'}</td>
       <td class="mono" style="font-size:11px">${DL_planLabel(w)}</td>
-      <td>${nzW?`<span class="badge ${nzW.status==='Отправлен'?'b-green':'b-yellow'}">${nzW.status==='Отправлен'?'✓ Отп.':'🏭 На ПЛК'}</span>`:'<span style="color:var(--muted);font-size:11px">—</span>'}</td>
+      <td>${nzBadge}</td>
       <td>${DL_signalHtml(sig)}</td>
       <td><div style="display:flex;gap:3px;">
-        <button class="btn btn-ghost btn-xs" onclick="DL_showHistory('${escH(w.wagon)}')">📋</button>
-        <button class="btn btn-ghost btn-xs" onclick="DL_addEvFor('${escH(w.wagon)}')">＋</button>
+        <button class="btn btn-ghost btn-xs" data-wagon="${escH(w.wagon)}" onclick="DL_showHistory(this.dataset.wagon)">📋</button>
+        <button class="btn btn-ghost btn-xs" data-wagon="${escH(w.wagon)}" onclick="DL_addEvFor(this.dataset.wagon)">＋</button>
       </div></td>
     </tr>`;
   }).join('');
@@ -1469,7 +1499,8 @@ function DL_renderGantt(){
   const rStart=days[0].date.getTime(), rEnd=days[days.length-1].date.getTime()+86400000, rLen=rEnd-rStart;
   const barColors={green:'rgba(63,185,80,.5)',yellow:'rgba(210,153,34,.5)',orange:'rgba(240,136,62,.6)',red:'rgba(248,81,73,.5)',grey:'rgba(125,143,163,.28)'};
   const rows=ws.map(w => {
-    const plan = w.planDate ? new Date(w.planDate) : null;
+    const sig = DL_calcSignal(w);
+    const plan = w.planDate ? parseLocalDate(w.planDate) : null;
     let barL = 0, barW = 100;
     let pmk = '', emk = '';
     if (plan) {
@@ -1499,9 +1530,11 @@ function DL_renderGantt(){
       
     </div>`;
   // Таблица декады
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
   el('DL_decadeTbody').innerHTML=ws.map(w => {
-    
-    const delta = w.planDate ? Math.round((new Date() - new Date(w.planDate)) / 86400000) : null;
+    const sig = DL_calcSignal(w);
+    const delta = w.planDate ? Math.round((today - parseLocalDate(w.planDate)) / 86400000) : null;
     const dS=delta!==null?`<span style="color:${delta>0?'var(--red)':delta<0?'var(--green)':'var(--muted)'};font-family:var(--mono)">${delta>0?'+':''}${delta}</span>`:'—';
     return `<tr><td class="mono">${escH(w.wagon)}</td>
       <td class="mono" style="font-size:11px">${fmtIso(w.planDate)}</td>
@@ -1579,18 +1612,19 @@ function DL_renderEventsTable(){
       <td>${e.state==='Груженый'?'<span class="badge b-blue">Груженый</span>':'<span class="badge b-muted">Порожний</span>'}</td>
       <td style="font-size:11px;color:var(--muted)">${escH(e.operator|| '—')}</td>
       <td style="font-size:11px;color:var(--muted)">${escH(e.note|| '—')}</td>
-      <td><button class="btn btn-danger btn-xs" data-evid="${e._id}" onclick="DL_deleteEvent(this.dataset.evid)">✕</button></td>
+      <td><button class="btn btn-danger btn-xs" data-evid="${escH(e._id)}" onclick="DL_deleteEvent(this.dataset.evid)">✕</button></td>
     </tr>`).join('');
 }
 function DL_deleteEvent(id){
-  const numId=Number(id);
-  DL_DB.events=DL_DB.events.filter(e => e._id!==numId);
+  DL_DB.events=DL_DB.events.filter(e => String(e._id)!==String(id));
   DL_saveDB();DL_renderAll();
 }
 
 // ── История вагона ──
 function DL_showHistory(wagon){
-  const evs=DL_DB.events.filter(({ wagon }) => wagon ===wagon).sort((a,b)=>new Date(a.dt)-new Date(b.dt));
+  const evs=DL_DB.events
+    .filter(e => e.wagon === wagon)
+    .sort((a, b) => new Date(a.dt) - new Date(b.dt));
   el('historyTitle').textContent='История вагона '+wagon;
   if(!evs.length){el('historyContent').innerHTML=`<div class="empty">Событий не найдено</div>`;openModal('historyModal');return;}
   const colors=['b-blue','b-cyan','b-yellow','b-orange','b-green','b-muted'];
@@ -1678,7 +1712,7 @@ function DL_saveEvent(){
   }
 
   DL_DB.events.push({
-    _id:Date.now()+Math.random(), wagon, type, dt,
+    _id:generateId(), wagon, type, dt,
     road:el('ev-road').value.trim(), station:el('ev-station').value.trim(),
     state:el('ev-state').value,
     planDate,
@@ -1709,6 +1743,10 @@ function DL_saveEvent(){
 
 // ── [2] Экспорт НЗ в Excel ──
 function NZ_exportXLSX(){
+  if (typeof XLSX === 'undefined') {
+    showToast('Библиотека XLSX не загружена', 'error');
+    return;
+  }
   const ws=NZ_getMonthWagons();
   if(!ws.length){showToast('Нет данных для экспорта','warning');return;}
   const m=el('NZ_reportMonth').value||NZ.currentMonth;
@@ -1722,7 +1760,7 @@ function NZ_exportXLSX(){
 
   // Лист 1 — Сводка
   const summaryAOA=[
-    ['ПЛК «СВЕТЛЫЙ» — Наряд-заказы КР','','',''],
+    [`${APP_TITLE} — Наряд-заказы КР`,'','',''],
     ['Период:',m,'',''],
     ['Сформирован:',today,'',''],
     ['','','',''],
@@ -1782,7 +1820,7 @@ function NZ_generateDailyReport() {
     ws.filter(w => w.decade === d && NZ_isFact(w)).length
   );
 
-  // НЗ: вагоны «На ПЛК» = уже на ПЛК Светлый
+  // НЗ: вагоны «На ПЛК» = уже на ПЛК Шиповка
   const onStNZ  = ws.filter(w => w.status === 'На ПЛК').length;
   const brkNZ   = ws.filter(w => w.cargoType === 'Брак').length;
 
@@ -1819,7 +1857,7 @@ function NZ_generateDailyReport() {
   const pct = (f, p) => p > 0 ? `${Math.round(f / p * 100)}%` : '—';
 
   const report = [
-    `ПЛК СВЕТЛЫЙ | ${dateStr}`,
+    `${APP_TITLE} | ${dateStr}`,
     `${dec}-я декада | Период: ${m}`,
     '─'.repeat(32),
     '📊 ВЫПОЛНЕНИЕ ПЛАНА (план → факт)',
@@ -1841,7 +1879,7 @@ function NZ_generateDailyReport() {
       ? `  ⚠ Замерли в пути (>72 ч): ${frozen.map(w => w.wagon).join(', ')}`
       : '',
     '─'.repeat(32),
-    'Диспетчер ПЛК Шиповка',
+    `Диспетчер ${APP_TITLE}`,
   ].filter(l => l !== '');
 
   el('dailyReportText').value = report.join('\n');
@@ -1855,7 +1893,7 @@ function NZ_generateDailyReport() {
 // ── [7] Карточка вагона (НЗ + Дислокация) ──
 function NZ_openWagonCard(wagNum, nzId) {
   el('wagonCardTitle').textContent = `🚃 Вагон ${wagNum}`;
-  const nzW     = NZ.wagons.find(({ id }) => id === nzId);
+  const nzW     = NZ.wagons.find(({ id }) => String(id) === String(nzId));
   const dlEvs   = DL_DB.events.filter(e => e.wagon === wagNum).sort((a, b) => new Date(a.dt) - new Date(b.dt));
   const dlState = DL_getWagonStates().find(({ wagon }) => wagon === wagNum);
   let html = '';
@@ -1958,7 +1996,7 @@ function DL_renderFrozenAlert(){
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
       ${[...states].sort((a, b) => b.hoursAtStation - a.hoursAtStation).map(({ wagon, station, hoursAtStation }) => `
-        <span class="badge b-orange" style="cursor:pointer" onclick="DL_addEvFor('${escH(wagon)}')"
+        <span class="badge b-orange" style="cursor:pointer" data-wagon="${escH(wagon)}" onclick="DL_addEvFor(this.dataset.wagon)"
           title="${escH(station || '—')} · ${(hoursAtStation || 0).toFixed(0)} ч · нажмите для добавления события">
           ${escH(wagon)}
           <span style="opacity:.75;font-size:9px">${(hoursAtStation || 0).toFixed(0)}ч</span>
@@ -2022,14 +2060,25 @@ function DL_renderTurnover(){
 
   states.forEach(({ wagon, history, operator: wOp }) => {
     if (!(history && history.length)) return;
-    const attracted = history.find(({ type }) => type === 'ПРИВЛЕЧЕН');
-    const sent      = [...history].reverse().find(({ type }) => type === 'ОТПРАВЛЕН_С_ПЛК');
-    if (!attracted || !sent) return;
-    const days = Math.round((new Date(sent.dt) - new Date(attracted.dt)) / 86400000);
-    if (days < 0 || days > 180) return;
-    const op = wOp || attracted.operator || 'Неизвестно';
-    if (!turnovers[op]) turnovers[op] = [];
-    turnovers[op].push({ wagon, days });
+    const sorted = [...history].sort((a, b) => new Date(a.dt) - new Date(b.dt));
+    let currentAttracted = null;
+    sorted.forEach(ev => {
+      if (ev.type === 'ПРИВЛЕЧЕН') {
+        if (!currentAttracted) {
+          currentAttracted = ev;
+        }
+      } else if (ev.type === 'ОТПРАВЛЕН_С_ПЛК') {
+        if (currentAttracted) {
+          const days = Math.round((new Date(ev.dt) - new Date(currentAttracted.dt)) / 86400000);
+          if (days >= 0 && days <= 180) {
+            const op = currentAttracted.operator || wOp || 'Неизвестно';
+            if (!turnovers[op]) turnovers[op] = [];
+            turnovers[op].push({ wagon, days });
+          }
+          currentAttracted = null;
+        }
+      }
+    });
   });
 
 
@@ -2094,6 +2143,10 @@ function DL_renderTurnover(){
 
 // ── Импорт дислокации из файла КР (xlsx) ──
 function DL_importDislo(event){
+  if (typeof XLSX === 'undefined') {
+    showToast('Библиотека XLSX не загружена', 'error');
+    return;
+  }
   const file = event.target.files[0];
   if(!file){ return; }
   event.target.value=''; // сброс, чтобы можно было загружать тот же файл повторно
@@ -2126,12 +2179,26 @@ function DL_importDislo(event){
       // Текущие вагоны в контуре (только те, что уже внесены вручную)
       const knownWagons = new Set(DL_DB.events.map(e => String(e.wagon).trim()));
 
+      // Определяем новые вагоны из файла
+      const newWagonNums = new Set();
+      rows.forEach(row => {
+        const wagNum = String(get(row, 'Номер вагона') || '').trim();
+        if (wagNum && !knownWagons.has(wagNum)) {
+          newWagonNums.add(wagNum);
+        }
+      });
+
+      let importNew = true;
+      if (newWagonNums.size > 0) {
+        importNew = confirm(`Импортировать новые вагоны в контур? (Найдено новых: ${newWagonNums.size})`);
+      }
+
       const now = new Date().toISOString().slice(0,16);
-      let updated=0, notFound=0, arrivals=[];
+      let updated=0, newAdded=0, notFound=0, arrivals=[];
 
       rows.forEach(row => {
         const wagNum = String(get(row,'Номер вагона')||'').trim();
-        if(!wagNum || !knownWagons.has(wagNum)){ notFound++; return; }
+        if(!wagNum){ return; }
 
         const fileStatus   = String(get(row,'Состояние вагона')||'').trim();
         const station      = String(get(row,'Станция дислокации')||'').trim().toUpperCase();
@@ -2155,6 +2222,37 @@ function DL_importDislo(event){
         const calcArrival  = distanceLeft > 0
           ? new Date(Date.now() + (distanceLeft / 250) * 86400000).toISOString().slice(0,10)
           : null;
+
+        if(!knownWagons.has(wagNum)){
+          if(!importNew){
+            notFound++;
+            return;
+          }
+          // Инициализируем вагон в контуре: создаём первичное событие ПРИВЛЕЧЕН
+          const arrD = calcArrival ? parseLocalDate(calcArrival) : new Date();
+          const day = arrD ? arrD.getDate() : 1;
+          const dec = day <= 10 ? 1 : day <= 20 ? 2 : 3;
+          const mon = calcArrival ? calcArrival.slice(0, 7) : now.slice(0, 7);
+
+          const initEv = {
+            _id:        generateId(),
+            wagon:      wagNum,
+            type:       'ПРИВЛЕЧЕН',
+            dt:         fileLastOpDt || now,
+            road:       road || '—',
+            station:    station || '—',
+            state,
+            planDate:   calcArrival || null,
+            planDecade: dec,
+            planMonth:  mon,
+            operator:   owner || null,
+            owner:      owner || '',
+            note:       'Авто-инициализация из файла дислокации'
+          };
+          DL_DB.events.push(initEv);
+          knownWagons.add(wagNum);
+          newAdded++;
+        }
 
         // ── Полная логика маппинга статуса по станции/отправлению ──
         let effectiveFileStatus = fileStatus;
@@ -2188,7 +2286,7 @@ function DL_importDislo(event){
 
         // Создаём событие обновления дислокации
         const ev = {
-          _id:          Date.now() + Math.random(),
+          _id:          generateId(),
           wagon:        wagNum,
           type:         'ОБНОВЛЕНИЕ_ДИСЛОКАЦИИ',
           dt:           now,
@@ -2206,7 +2304,7 @@ function DL_importDislo(event){
           calcArrival,
           fileLastOpDt,
           note:         statusNote,
-          operator:     null,
+          operator:     owner       || null,
         };
 
         // Удаляем предыдущее авто-обновление если было — оставляем только последнее
@@ -2223,6 +2321,7 @@ function DL_importDislo(event){
 
       // Сводка
       let msg = `📂 Обновлено: ${updated} вагонов`;
+      if(newAdded>0) msg += ` (новых в контуре: ${newAdded})`;
       if(notFound>0) msg += ` · не в контуре: ${notFound}`;
       showToast(msg, updated>0?'success':'warning');
 
@@ -2312,11 +2411,12 @@ function DL_syncArrivalToNZ(wagon, dt) {
   const states = DL_getWagonStates();
   const ws = states.find(s => s.wagon===wagon);
   const op = (ws && ws.operator) || '';
-  const day = new Date(arrDate).getDate();
+  const arrD = parseLocalDate(arrDate) || new Date();
+  const day = arrD.getDate();
   const dec = day<=10 ? 1 : day<=20 ? 2 : 3;
 
   const nw = {
-    id: Date.now()+Math.random(),
+    id: generateId(),
     num: wagon,
     operator: op,
     reportMonth: month,
