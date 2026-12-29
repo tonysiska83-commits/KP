@@ -3,36 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ПЛК «Шиповка» — Единый диспетчерский инструмент</title>
+<title>ПЛК «Светлый» — Контроль дислокации КР (ст. Шиповка)</title>
 <style>
 /* ═══════════════════════════════════════════════════
    LIQUID GLASS DESIGN TOKENS
 ═══════════════════════════════════════════════════ */
 :root {
-  /* Базовый глубокий фон */
   --bg:               #080c14;
-  --bg-space:         #0a0f1b;
-  
-  /* Liquid Glass поверхности: полупрозрачные, с многослойным преломлением */
-  --s1:               rgba(17, 25, 42, 0.62);
-  --s2:               rgba(24, 35, 58, 0.50);
-  --s3:               rgba(30, 44, 72, 0.60);
-  --glass-surface:    rgba(16, 24, 40, 0.65);
-  --glass-surface-2:  rgba(22, 34, 56, 0.52);
-  --glass-surface-3:  rgba(28, 42, 68, 0.62);
-
-  /* Хрустальные полупрозрачные границы и кромки */
+  --s1:               rgba(17, 25, 42, 0.65);
+  --s2:               rgba(24, 35, 58, 0.55);
+  --s3:               rgba(30, 44, 72, 0.68);
   --border:           rgba(255, 255, 255, 0.10);
   --border-light:     rgba(255, 255, 255, 0.18);
-  --border-glow:      rgba(56, 139, 253, 0.40);
-  --border-cyan:      rgba(57, 208, 216, 0.35);
-
-  /* Типографика */
   --text:             #f0f6fc;
   --text-bright:      #ffffff;
   --muted:            #9ab0cd;
 
-  /* Акцентные цвета с неоновым свечением */
   --accent:           #2f81f7;
   --accent2:          #388bfd;
   --green:            #3fb950;
@@ -42,33 +28,22 @@
   --orange:           #f0883e;
   --cyan:             #39d0d8;
 
-  /* Скругления */
   --r:                10px;
   --rl:               16px;
-
-  /* Liquid Glass размытие и насыщенность (Apple VisionOS / Glassmorphism) */
   --glass-blur-sm:    blur(8px) saturate(160%);
   --glass-blur:       blur(16px) saturate(180%);
   --glass-blur-heavy: blur(28px) saturate(190%);
+  --glass-specular:   inset 0 1px 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.35);
 
-  /* Спекулярные зеркальные блики на верхних кромках (Liquid Glass Highlight) */
-  --glass-specular:   inset 0 1px 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.35);
-  --glass-inner-glow: inset 0 0 16px rgba(255, 255, 255, 0.02);
-
-  /* Тени глубины */
   --sh:               0 4px 20px 0 rgba(0, 0, 0, 0.32), 0 1px 3px 0 rgba(0, 0, 0, 0.2);
   --shm:              0 8px 32px 0 rgba(0, 0, 0, 0.45), 0 2px 6px 0 rgba(0, 0, 0, 0.25);
   --shl:              0 20px 60px 0 rgba(0, 0, 0, 0.65), 0 0 1px 1px rgba(255, 255, 255, 0.12);
-  --sh-glow:          0 0 25px rgba(47, 129, 247, 0.25);
 
   --font:             'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --mono:             'JetBrains Mono', SFMono-Regular, Consolas, monospace;
-  --tr:               all .22s cubic-bezier(.25, .8, .25, 1);
+  --tr:               all .2s cubic-bezier(.25, .8, .25, 1);
 }
 
-/* ═══════════════════════════════════════════════════
-   RESET & BASE
-═══════════════════════════════════════════════════ */
 *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { scroll-behavior: smooth; }
 body {
@@ -84,348 +59,204 @@ body {
 ::selection { background: rgba(47,129,247,.35); color: #fff; }
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: rgba(12, 17, 28, 0.6); }
-::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(56, 139, 253, 0.45); }
 
 /* ═══════════════════════════════════════════════════
-   AMBIENT MESH BACKGROUND (Liquid Glass Light Spheres)
+   AMBIENT MESH BACKGROUND
 ═══════════════════════════════════════════════════ */
 .ambient-mesh {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  overflow: hidden;
+  position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden;
   background: var(--bg);
-  background-image: 
+  background-image:
     radial-gradient(circle at 15% 15%, rgba(47, 129, 247, 0.14) 0%, transparent 45%),
-    radial-gradient(circle at 85% 18%, rgba(188, 140, 255, 0.12) 0%, transparent 45%),
-    radial-gradient(circle at 50% 85%, rgba(57, 208, 216, 0.10) 0%, transparent 50%),
-    radial-gradient(circle at 88% 80%, rgba(240, 136, 62, 0.08) 0%, transparent 45%);
+    radial-gradient(circle at 85% 18%, rgba(188, 140, 255, 0.11) 0%, transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(57, 208, 216, 0.10) 0%, transparent 50%);
 }
+.mesh-orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.6; will-change: transform; }
+.orb-1 { width: 520px; height: 520px; background: radial-gradient(circle, rgba(56, 139, 253, 0.22) 0%, transparent 70%); top: -120px; left: 15%; animation: orbDrift1 24s ease-in-out infinite alternate; }
+.orb-2 { width: 480px; height: 480px; background: radial-gradient(circle, rgba(188, 140, 255, 0.15) 0%, transparent 70%); top: 35%; right: 5%; animation: orbDrift2 28s ease-in-out infinite alternate; }
+.orb-3 { width: 460px; height: 460px; background: radial-gradient(circle, rgba(57, 208, 216, 0.14) 0%, transparent 70%); bottom: 5%; left: 8%; animation: orbDrift1 22s ease-in-out infinite alternate-reverse; }
+@keyframes orbDrift1 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(40px, 50px) scale(1.06); } }
+@keyframes orbDrift2 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-50px, -35px) scale(1.08); } }
 
-.mesh-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.65;
-  will-change: transform;
-}
-.orb-1 {
-  width: 550px; height: 550px;
-  background: radial-gradient(circle, rgba(56, 139, 253, 0.22) 0%, rgba(56, 139, 253, 0) 70%);
-  top: -120px; left: 15%;
-  animation: orbDrift1 24s ease-in-out infinite alternate;
-}
-.orb-2 {
-  width: 500px; height: 500px;
-  background: radial-gradient(circle, rgba(188, 140, 255, 0.16) 0%, rgba(188, 140, 255, 0) 70%);
-  top: 35%; right: 5%;
-  animation: orbDrift2 28s ease-in-out infinite alternate;
-}
-.orb-3 {
-  width: 480px; height: 480px;
-  background: radial-gradient(circle, rgba(57, 208, 216, 0.14) 0%, rgba(57, 208, 216, 0) 70%);
-  bottom: 5%; left: 8%;
-  animation: orbDrift3 26s ease-in-out infinite alternate;
-}
-.orb-4 {
-  width: 420px; height: 420px;
-  background: radial-gradient(circle, rgba(47, 129, 247, 0.12) 0%, rgba(47, 129, 247, 0) 70%);
-  top: 60%; left: 50%;
-  animation: orbDrift1 20s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes orbDrift1 {
-  0%   { transform: translate(0, 0) scale(1); }
-  50%  { transform: translate(50px, 40px) scale(1.08); }
-  100% { transform: translate(-30px, 70px) scale(0.94); }
-}
-@keyframes orbDrift2 {
-  0%   { transform: translate(0, 0) scale(1); }
-  50%  { transform: translate(-60px, -50px) scale(1.12); }
-  100% { transform: translate(30px, -25px) scale(0.92); }
-}
-@keyframes orbDrift3 {
-  0%   { transform: translate(0, 0) scale(1); }
-  50%  { transform: translate(40px, -45px) scale(1.06); }
-  100% { transform: translate(-45px, 35px) scale(0.96); }
-}
-
-/* Стекольное микро-зерно (Organic Glass Tactile Texture) */
-.glass-noise-overlay {
-  position: fixed; inset: 0; pointer-events: none; z-index: -1;
-  opacity: 0.022;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-}
-
-/* ═══════════════════════════════════════════════════
-   PROGRESS BAR
-═══════════════════════════════════════════════════ */
+/* PROGRESS & TOAST */
 #pbar {
-  position: fixed; top: 0; left: 0; z-index: 9999;
-  height: 2.5px; width: 0;
+  position: fixed; top: 0; left: 0; z-index: 9999; height: 2.5px; width: 0;
   background: linear-gradient(90deg, var(--accent), var(--cyan), var(--purple));
-  box-shadow: 0 0 10px rgba(56, 139, 253, 0.7);
-  transition: width .3s ease;
-  pointer-events: none;
+  box-shadow: 0 0 10px rgba(56, 139, 253, 0.7); transition: width .3s ease; pointer-events: none;
 }
-
-/* ═══════════════════════════════════════════════════
-   TOAST
-═══════════════════════════════════════════════════ */
-#toastBox {
-  position: fixed; top: 72px; right: 20px; z-index: 9999;
-  display: flex; flex-direction: column; gap: 8px;
-}
+#toastBox { position: fixed; top: 72px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
 .toast {
-  padding: 10px 16px; border-radius: var(--r);
-  font-size: 12px; font-weight: 600;
-  backdrop-filter: var(--glass-blur-heavy);
-  -webkit-backdrop-filter: var(--glass-blur-heavy);
-  box-shadow: var(--shm), var(--glass-specular);
-  border: 1px solid;
-  display: flex; align-items: center; gap: 8px;
-  animation: tIn .3s cubic-bezier(.25, .8, .25, 1);
-  max-width: 360px;
+  padding: 10px 16px; border-radius: var(--r); font-size: 12px; font-weight: 600;
+  backdrop-filter: var(--glass-blur-heavy); -webkit-backdrop-filter: var(--glass-blur-heavy);
+  box-shadow: var(--shm), var(--glass-specular); border: 1px solid;
+  display: flex; align-items: center; gap: 8px; animation: tIn .25s ease; max-width: 380px;
 }
 @keyframes tIn { from { transform: translateX(110%); opacity: 0; } to { transform: none; opacity: 1; } }
-.t-success { background: rgba(22, 40, 28, 0.75); border-color: rgba(63,185,80,.4);  color: #56d364; }
-.t-error   { background: rgba(45, 20, 22, 0.75); border-color: rgba(248,81,73,.4);  color: #ff7b72; }
-.t-warning { background: rgba(40, 32, 18, 0.75); border-color: rgba(210,153,34,.4); color: #e3b341; }
-.t-info    { background: rgba(18, 30, 52, 0.75); border-color: rgba(47,129,247,.4); color: #79c0ff; }
+.t-success { background: rgba(22, 40, 28, 0.82); border-color: rgba(63,185,80,.4); color: #56d364; }
+.t-error   { background: rgba(45, 20, 22, 0.82); border-color: rgba(248,81,73,.4); color: #ff7b72; }
+.t-warning { background: rgba(40, 32, 18, 0.82); border-color: rgba(210,153,34,.4); color: #e3b341; }
+.t-info    { background: rgba(18, 30, 52, 0.82); border-color: rgba(47,129,247,.4); color: #79c0ff; }
 
 /* ═══════════════════════════════════════════════════
-   HEADER (LIQUID GLASS FLOATING BAR)
+   HEADER & NAV
 ═══════════════════════════════════════════════════ */
 .hdr {
   position: sticky; top: 0; z-index: 300;
-  background: rgba(8, 12, 20, 0.75);
-  backdrop-filter: var(--glass-blur-heavy);
-  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  background: rgba(8, 12, 20, 0.80);
+  backdrop-filter: var(--glass-blur-heavy); -webkit-backdrop-filter: var(--glass-blur-heavy);
   border-bottom: 1px solid var(--border);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.10);
   padding: 0 24px;
-  transition: background .2s ease;
 }
 .hdr-inner {
-  max-width: 1600px; margin: 0 auto;
-  display: flex; align-items: center; gap: 12px;
-  height: 58px;
+  max-width: 1640px; margin: 0 auto;
+  display: flex; align-items: center; gap: 10px; min-height: 58px; flex-wrap: wrap; padding: 6px 0;
 }
 .logo-mark {
   width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
-  background: linear-gradient(135deg, #2f81f7 0%, #174288 100%);
+  background: linear-gradient(135deg, #2f81f7 0%, #0ea5e9 100%);
   display: flex; align-items: center; justify-content: center;
-  font-family: var(--mono); font-size: 15px; font-weight: 800; color: #fff;
+  font-family: var(--mono); font-size: 14px; font-weight: 800; color: #fff;
   box-shadow: 0 0 15px rgba(47,129,247,.4), inset 0 1px 0 rgba(255,255,255,0.3);
   border: 1px solid rgba(255,255,255,0.2);
 }
 .logo-text { font-size: 14px; font-weight: 800; color: var(--text-bright); letter-spacing: .02em; }
 .logo-sub  { font-size: 11px; color: var(--muted); }
-.hdr-div   { width: 1px; height: 24px; background: rgba(255, 255, 255, 0.12); margin: 0 4px; }
-.hdr-module { font-size: 12px; font-weight: 600; color: var(--muted); }
+.hdr-div   { width: 1px; height: 24px; background: rgba(255, 255, 255, 0.12); margin: 0 2px; }
 .hdr-spacer { flex: 1; }
 .live-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: var(--green); box-shadow: 0 0 8px var(--green);
-  animation: pulse 2s infinite; flex-shrink: 0;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; flex-shrink: 0;
 }
 @keyframes pulse { 0%,100%{opacity:1; transform:scale(1);} 50%{opacity:.4; transform:scale(0.85);} }
 .hdr-time { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.hdr-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
-/* kbd */
-kbd {
-  font-family: var(--mono); font-size: 10px; padding: 2px 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05); color: var(--muted);
-}
-.kbd-hint { font-size: 11px; color: var(--muted); display: flex; gap: 5px; align-items: center; margin-right: 4px; }
-
-/* ═══════════════════════════════════════════════════
-   MODULE TABS (верхний уровень)
-═══════════════════════════════════════════════════ */
-.module-tabs {
-  background: rgba(12, 17, 28, 0.65);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border-bottom: 1px solid var(--border);
-  padding: 0 24px;
-  position: sticky; top: 58px; z-index: 200;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-}
-.module-tabs-inner {
-  max-width: 1600px; margin: 0 auto;
-  display: flex; gap: 4px; align-items: center;
-}
-.module-tab {
-  padding: 12px 20px; font-size: 13px; font-weight: 700; cursor: pointer;
-  border-bottom: 2px solid transparent; color: var(--muted);
-  transition: var(--tr); white-space: nowrap;
-  background: none; border-top: none; border-left: none; border-right: none;
-  font-family: var(--font); letter-spacing: .01em;
-  display: flex; align-items: center; gap: 6px;
-  position: relative;
-  border-radius: 8px 8px 0 0;
-}
-.module-tab:hover {
-  color: var(--text-bright);
-  background: rgba(255, 255, 255, 0.04);
-}
-.module-tab.active {
-  color: #79c0ff;
-  border-bottom-color: var(--accent);
-  background: rgba(47, 129, 247, 0.12);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
-}
-.module-panel { display: none; }
-.module-panel.active { display: block; }
-
-/* ═══════════════════════════════════════════════════
-   SUB TABS (внутри модуля Дислокация)
-═══════════════════════════════════════════════════ */
 .sub-tabs-bar {
-  background: rgba(9, 13, 22, 0.55);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border-bottom: 1px solid var(--border);
-  padding: 0 24px;
+  background: rgba(12, 17, 28, 0.65);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--border); padding: 0 24px;
+  position: sticky; top: 58px; z-index: 200;
 }
-.sub-tabs-inner { max-width: 1600px; margin: 0 auto; display: flex; gap: 2px; }
+.sub-tabs-inner { max-width: 1640px; margin: 0 auto; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 .sub-tab {
-  padding: 8px 16px; font-size: 12px; font-weight: 600; cursor: pointer;
-  border-bottom: 2px solid transparent; color: var(--muted);
-  transition: var(--tr); white-space: nowrap;
-  background: none; border-top: none; border-left: none; border-right: none;
-  font-family: var(--font);
-  border-radius: 6px 6px 0 0;
+  padding: 10px 18px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  border: none; border-bottom: 2px solid transparent; color: var(--muted);
+  transition: var(--tr); white-space: nowrap; background: none; font-family: var(--font);
+  border-radius: 8px 8px 0 0; display: flex; align-items: center; gap: 6px;
 }
-.sub-tab:hover { color: var(--text-bright); background: rgba(255, 255, 255, 0.03); }
+.sub-tab:hover { color: var(--text-bright); background: rgba(255, 255, 255, 0.04); }
 .sub-tab.active {
-  color: var(--cyan);
-  border-bottom-color: var(--cyan);
-  background: rgba(57, 208, 216, 0.10);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+  color: var(--cyan); border-bottom-color: var(--cyan);
+  background: rgba(57, 208, 216, 0.10); box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
 }
 .sub-panel { display: none; }
 .sub-panel.active { display: block; }
 
 /* ═══════════════════════════════════════════════════
-   LAYOUT
+   PAGE & CARDS
 ═══════════════════════════════════════════════════ */
-.page { max-width: 1600px; margin: 0 auto; padding: 20px 24px 56px; }
+.page { max-width: 1640px; margin: 0 auto; padding: 18px 24px 56px; }
 
-/* ═══════════════════════════════════════════════════
-   CARDS (LIQUID GLASS WITH SPECULAR HIGHLIGHTS)
-═══════════════════════════════════════════════════ */
 .card {
   background: var(--s1);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border);
-  border-radius: var(--rl);
-  box-shadow: var(--sh), var(--glass-specular);
-  position: relative;
-  overflow: hidden;
-  transition: var(--tr);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border); border-radius: var(--rl);
+  box-shadow: var(--sh), var(--glass-specular); position: relative; overflow: hidden; transition: var(--tr);
 }
-.card:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: var(--shm), var(--glass-specular);
-}
-
-/* Mouse Specular Reflection Highlight (Physical Lens Effect) */
-.card::after, .kpi-card::after, .rep-decade-card::after, .rep-kpi-tile::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(350px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255, 255, 255, 0.07), transparent 60%);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .25s ease;
-  z-index: 1;
-}
-.card:hover::after, .kpi-card:hover::after, .rep-decade-card:hover::after, .rep-kpi-tile:hover::after {
-  opacity: 1;
-}
-
+.card:hover { border-color: rgba(255, 255, 255, 0.16); }
 .card-hdr {
-  padding: 13px 18px;
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  flex-wrap: wrap;
+  padding: 12px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   background: rgba(255, 255, 255, 0.02);
-  border-top-left-radius: var(--rl);
-  border-top-right-radius: var(--rl);
-  position: relative;
-  z-index: 2;
 }
-.card-title { font-size: 12px; font-weight: 700; color: var(--text-bright); display: flex; align-items: center; gap: 6px; }
-.card-body  { padding: 16px 18px; position: relative; z-index: 2; }
+.card-title { font-size: 12.5px; font-weight: 700; color: var(--text-bright); display: flex; align-items: center; gap: 6px; }
+.card-body  { padding: 16px 18px; }
 
 /* ═══════════════════════════════════════════════════
-   KPI CARDS (FROSTED GLASS METRIC TILES)
+   KPI GRID
 ═══════════════════════════════════════════════════ */
 .kpi-row { display: grid; gap: 12px; margin-bottom: 16px; }
-.kpi-5   { grid-template-columns: repeat(5, 1fr); }
-.kpi-4   { grid-template-columns: repeat(4, 1fr); }
-.kpi-auto{ grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.kpi-auto { grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
+.kpi-4 { grid-template-columns: repeat(4, 1fr); }
 .kpi-card {
   background: var(--s1);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--border);
-  border-radius: var(--rl);
-  padding: 16px 18px;
-  position: relative;
-  overflow: hidden;
-  cursor: default;
-  box-shadow: var(--sh), var(--glass-specular);
-  transition: transform .22s cubic-bezier(.25, .8, .25, 1), box-shadow .22s, border-color .22s;
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--border); border-radius: var(--rl); padding: 14px 16px;
+  position: relative; overflow: hidden; box-shadow: var(--sh), var(--glass-specular);
+  transition: transform .2s ease, border-color .2s ease;
 }
 .kpi-card::before {
   content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2.5px;
-  background: var(--kpi-c, var(--accent));
-  box-shadow: 0 0 10px var(--kpi-c, var(--accent));
+  background: var(--kpi-c, var(--accent)); box-shadow: 0 0 10px var(--kpi-c, var(--accent));
 }
-.kpi-card:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shm), 0 0 20px rgba(47,129,247,.16), var(--glass-specular);
-  border-color: rgba(56, 139, 253, 0.35);
-}
-.kpi-icon { position: absolute; right: 14px; top: 14px; font-size: 20px; opacity: .22; }
-.kpi-lbl  { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
-.kpi-val  { font-family: var(--mono); font-size: 26px; font-weight: 800; line-height: 1; color: var(--text-bright); }
-.kpi-sub  { font-size: 11px; color: var(--muted); margin-top: 5px; display: flex; align-items: center; gap: 4px; }
+.kpi-card:hover { transform: translateY(-2px); border-color: rgba(56, 139, 253, 0.35); }
+.kpi-icon { position: absolute; right: 14px; top: 12px; font-size: 19px; opacity: .24; }
+.kpi-lbl  { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.kpi-val  { font-family: var(--mono); font-size: 25px; font-weight: 800; line-height: 1.05; color: var(--text-bright); }
+.kpi-sub  { font-size: 11px; color: var(--muted); margin-top: 5px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .kpi-badge {
-  display: inline-flex; align-items: center; gap: 3px;
-  font-size: 11px; font-weight: 700; padding: 2px 8px;
-  border-radius: 20px; line-height: 1.2;
+  display: inline-flex; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 700;
+  padding: 2px 7px; border-radius: 20px; line-height: 1.2;
 }
 .kpi-badge.up   { background: rgba(63,185,80,.18);  color: #56d364; border: 1px solid rgba(63,185,80,.3); }
 .kpi-badge.down { background: rgba(248,81,73,.18);  color: #ff7b72; border: 1px solid rgba(248,81,73,.3); }
-.kpi-badge.flat { background: rgba(125,143,163,.18);color: var(--muted); border: 1px solid rgba(125,143,163,.25); }
+.kpi-badge.flat { background: rgba(210,153,34,.18); color: #e3b341; border: 1px solid rgba(210,153,34,.3); }
 
 /* ═══════════════════════════════════════════════════
-   GRID HELPERS
+   DROPZONE & BANNERS
+═══════════════════════════════════════════════════ */
+.upload-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 12px 18px; margin-bottom: 16px; border-radius: var(--rl);
+  border: 1.5px dashed rgba(56, 139, 253, 0.40);
+  background: rgba(22, 34, 56, 0.48);
+  backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  transition: var(--tr);
+}
+.upload-strip.dragover {
+  border-color: var(--cyan); background: rgba(57, 208, 216, 0.14);
+  box-shadow: 0 0 24px rgba(57, 208, 216, 0.25);
+}
+.alert-banner {
+  border-radius: var(--r); padding: 10px 16px; margin-bottom: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  font-size: 12px; font-weight: 600; backdrop-filter: var(--glass-blur-sm);
+}
+.alert-warn { background: rgba(240, 136, 62, 0.11); border: 1px solid rgba(240, 136, 62, 0.35); color: #ffa657; }
+.alert-info { background: rgba(47, 129, 247, 0.12); border: 1px solid rgba(47, 129, 247, 0.35); color: #79c0ff; }
+
+/* ═══════════════════════════════════════════════════
+   DECADE CARDS & CHARTS GRID
 ═══════════════════════════════════════════════════ */
 .g2    { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.g3    { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
-.g65   { display: grid; grid-template-columns: 1.8fr 1fr; gap: 16px; }
-.g35   { display: grid; grid-template-columns: 1fr 1.8fr; gap: 16px; }
-.pb { display: flex; gap: 20px; align-items: flex-start; }
+.g3    { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.g-top { display: grid; grid-template-columns: 1.15fr 1fr 0.85fr; gap: 16px; margin-bottom: 16px; }
 .mt { margin-top: 16px; }
 .mb { margin-bottom: 16px; }
 
-/* ═══════════════════════════════════════════════════
-   SIDEBAR (Наряд-заказы)
-═══════════════════════════════════════════════════ */
-.sidebar { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; }
-.main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.dec-card {
+  background: rgba(20, 30, 50, 0.65); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.dec-card-hdr { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.dec-card-title { font-size: 12px; font-weight: 700; color: var(--text-bright); }
+.dec-plan-inp {
+  width: 68px; text-align: center; font-family: var(--mono); font-weight: 700;
+  padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border-light);
+  background: rgba(12, 18, 30, 0.8); color: var(--text-bright); font-size: 13px;
+}
+.dec-plan-inp:focus { outline: none; border-color: var(--accent2); }
+.dec-nums { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dec-fact { font-family: var(--mono); font-size: 22px; font-weight: 800; color: var(--text-bright); }
+.dec-meta { font-size: 11px; color: var(--muted); }
+.dev-bar  { height: 6px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+.dev-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
 
 /* ═══════════════════════════════════════════════════
-   FORM CONTROLS (GLASS INPUTS)
+   CONTROLS & BUTTONS
 ═══════════════════════════════════════════════════ */
 .field-lbl {
   display: block; font-size: 10px; font-weight: 700; color: var(--muted);
@@ -433,1289 +264,625 @@ kbd {
 }
 .req { color: var(--red); margin-left: 2px; }
 .ctrl {
-  width: 100%; padding: 8px 12px; border-radius: var(--r);
-  border: 1px solid var(--border);
-  background: rgba(15, 22, 35, 0.60);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: var(--text);
-  font-family: var(--font); font-size: 13px; outline: none; transition: var(--tr);
-  box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);
+  width: 100%; padding: 7px 11px; border-radius: var(--r);
+  border: 1px solid var(--border); background: rgba(15, 22, 35, 0.65);
+  color: var(--text); font-family: var(--font); font-size: 12.5px; outline: none; transition: var(--tr);
 }
-.ctrl:focus {
-  border-color: var(--accent2);
-  box-shadow: 0 0 0 3px rgba(56, 139, 253, 0.22), 0 0 16px rgba(56, 139, 253, 0.2), inset 0 1px 2px rgba(0,0,0,0.3);
-  background: rgba(18, 27, 44, 0.85);
-}
-.ctrl::placeholder { color: var(--muted); opacity: 0.7; }
+.ctrl:focus { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(56, 139, 253, 0.22); background: rgba(18, 27, 44, 0.9); }
 .ctrl option { background: #162032; color: var(--text); }
-.ctrl-sm { padding: 6px 10px; font-size: 12px; }
+.ctrl-sm { padding: 5px 9px; font-size: 11.5px; height: 30px; }
 
-/* ═══════════════════════════════════════════════════
-   BUTTONS (LIQUID GLASS BUTTONS)
-═══════════════════════════════════════════════════ */
 .btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 14px; border-radius: var(--r);
-  font-size: 12px; font-weight: 600; cursor: pointer;
-  border: 1px solid transparent; font-family: var(--font); transition: var(--tr);
-  white-space: nowrap; line-height: 1;
-  position: relative;
-  overflow: hidden;
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: var(--r);
+  font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid transparent;
+  font-family: var(--font); transition: var(--tr); white-space: nowrap; line-height: 1;
 }
-.btn:active { transform: scale(.96); }
-.btn-sm     { padding: 5px 10px; font-size: 11px; }
-.btn-xs     { padding: 3px 8px; font-size: 11px; }
+.btn:active { transform: scale(.97); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+.btn-xs { padding: 3px 7px; font-size: 11px; }
 
-.btn-primary {
-  background: linear-gradient(135deg, #2f81f7 0%, #1a64db 100%);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 2px 10px rgba(47, 129, 247, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-.btn-primary:hover {
-  background: linear-gradient(135deg, #388bfd 0%, #2270ea 100%);
-  box-shadow: 0 4px 18px rgba(47, 129, 247, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-.btn-ghost {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: var(--glass-blur-sm);
-  -webkit-backdrop-filter: var(--glass-blur-sm);
-  color: var(--muted);
-  border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
-}
-.btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.10);
-  color: var(--text-bright);
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255,255,255,0.12);
-}
-
-.btn-success {
-  background: rgba(63, 185, 80, 0.14);
-  backdrop-filter: var(--glass-blur-sm);
-  -webkit-backdrop-filter: var(--glass-blur-sm);
-  color: #56d364;
-  border: 1px solid rgba(63, 185, 80, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
-}
-.btn-success:hover {
-  background: rgba(63, 185, 80, 0.24);
-  box-shadow: 0 0 14px rgba(63, 185, 80, 0.3), inset 0 1px 0 rgba(255,255,255,0.15);
-}
-
-.btn-warning {
-  background: rgba(210, 153, 34, 0.14);
-  backdrop-filter: var(--glass-blur-sm);
-  -webkit-backdrop-filter: var(--glass-blur-sm);
-  color: #e3b341;
-  border: 1px solid rgba(210, 153, 34, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
-}
-.btn-warning:hover {
-  background: rgba(210, 153, 34, 0.24);
-  box-shadow: 0 0 14px rgba(210, 153, 34, 0.3), inset 0 1px 0 rgba(255,255,255,0.15);
-}
-
-.btn-danger {
-  background: rgba(248, 81, 73, 0.14);
-  backdrop-filter: var(--glass-blur-sm);
-  -webkit-backdrop-filter: var(--glass-blur-sm);
-  color: #ff7b72;
-  border: 1px solid rgba(248, 81, 73, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
-}
-.btn-danger:hover {
-  background: rgba(248, 81, 73, 0.24);
-  box-shadow: 0 0 14px rgba(248, 81, 73, 0.3), inset 0 1px 0 rgba(255,255,255,0.15);
-}
+.btn-primary { background: linear-gradient(135deg, #2f81f7 0%, #1a64db 100%); color: #fff; border-color: rgba(255,255,255,0.2); box-shadow: 0 2px 10px rgba(47,129,247,0.35); }
+.btn-primary:hover { background: linear-gradient(135deg, #388bfd 0%, #2270ea 100%); }
+.btn-ghost { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border); }
+.btn-ghost:hover { background: rgba(255,255,255,0.11); color: var(--text-bright); border-color: var(--border-light); }
+.btn-success { background: rgba(63, 185, 80, 0.15); color: #56d364; border: 1px solid rgba(63, 185, 80, 0.35); }
+.btn-success:hover { background: rgba(63, 185, 80, 0.25); }
+.btn-warning { background: rgba(210, 153, 34, 0.15); color: #e3b341; border: 1px solid rgba(210, 153, 34, 0.35); }
+.btn-warning:hover { background: rgba(210, 153, 34, 0.25); }
+.btn-danger { background: rgba(248, 81, 73, 0.15); color: #ff7b72; border: 1px solid rgba(248, 81, 73, 0.35); }
+.btn-danger:hover { background: rgba(248, 81, 73, 0.25); }
+.btn-cyan { background: rgba(57, 208, 216, 0.15); color: #5eead4; border: 1px solid rgba(57, 208, 216, 0.35); }
+.btn-cyan:hover { background: rgba(57, 208, 216, 0.25); }
 
 /* ═══════════════════════════════════════════════════
-   TABLE (FROSTED GLASS TABLES)
+   TABLES & BADGES
 ═══════════════════════════════════════════════════ */
-.tbl-wrap    { overflow: auto; max-height: 680px; border-radius: var(--r); background: rgba(12, 17, 28, 0.35); }
-.tbl-wrap-lg { overflow: auto; max-height: 720px; border-radius: var(--r); background: rgba(12, 17, 28, 0.35); }
+.tbl-wrap { overflow: auto; max-height: 680px; border-radius: var(--r); background: rgba(12, 17, 28, 0.35); }
 table { width: 100%; border-collapse: separate; border-spacing: 0; }
 thead { position: sticky; top: 0; z-index: 10; }
 thead th {
-  background: rgba(20, 29, 46, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
-  padding: 9px 12px; font-size: 10px; font-weight: 700;
-  color: var(--muted); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap;
-  box-shadow: 0 1px 0 rgba(255,255,255,0.06);
+  background: rgba(20, 29, 46, 0.94); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border); padding: 9px 10px;
+  font-size: 10px; font-weight: 700; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; text-align: left;
+  user-select: none;
 }
-tbody tr { transition: background .15s ease; animation: rowIn .22s ease both; }
+thead th.sortable { cursor: pointer; }
+thead th.sortable:hover { color: var(--text-bright); }
+tbody tr { transition: background .14s ease; }
 tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.015); }
 tbody tr:hover { background: rgba(47, 129, 247, 0.10) !important; }
-@keyframes rowIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-td {
-  padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  vertical-align: middle; white-space: nowrap;
-}
-.mono { font-family: var(--mono); font-size: 12px; }
-.transition-row { border-left: 3px solid var(--purple); }
-tr.row-orange td { background: rgba(240,136,62,.06) !important; }
-tr.row-red    td { background: rgba(248,81,73,.07) !important; }
+tbody tr.row-warn td { background: rgba(240, 136, 62, 0.06); }
+tbody tr.row-defect td { background: rgba(248, 81, 73, 0.07); }
+td { padding: 8px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); vertical-align: middle; white-space: nowrap; font-size: 12px; }
+.mono { font-family: var(--mono); }
 
-/* ═══════════════════════════════════════════════════
-   BADGES (TRANSLUCENT GLOWING PILLS)
-═══════════════════════════════════════════════════ */
 .badge {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 2.5px 9px; border-radius: 20px;
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 20px;
   font-size: 10.5px; font-weight: 700; white-space: nowrap; line-height: 1.3;
-  backdrop-filter: var(--glass-blur-sm);
-  -webkit-backdrop-filter: var(--glass-blur-sm);
 }
-.b-blue   { background: rgba(47,129,247,.15);  color: #79c0ff; border: 1px solid rgba(47,129,247,.3); }
-.b-green  { background: rgba(63,185,80,.15);   color: #56d364; border: 1px solid rgba(63,185,80,.3); }
-.b-yellow { background: rgba(210,153,34,.15);  color: #e3b341; border: 1px solid rgba(210,153,34,.3); }
-.b-orange { background: rgba(240,136,62,.15);  color: #ffa657; border: 1px solid rgba(240,136,62,.3); }
-.b-red    { background: rgba(248,81,73,.15);   color: #ff7b72; border: 1px solid rgba(248,81,73,.3); }
-.b-purple { background: rgba(188,140,255,.15); color: #d2a8ff; border: 1px solid rgba(188,140,255,.3); }
-.b-muted  { background: rgba(125,143,163,.12); color: var(--muted); border: 1px solid rgba(125,143,163,.2); }
-.b-cyan   { background: rgba(57,208,216,.15);  color: #7ee787; border: 1px solid rgba(57,208,216,.3); }
+.b-blue   { background: rgba(47,129,247,.16);  color: #79c0ff; border: 1px solid rgba(47,129,247,.32); }
+.b-green  { background: rgba(63,185,80,.16);   color: #56d364; border: 1px solid rgba(63,185,80,.32); }
+.b-yellow { background: rgba(210,153,34,.16);  color: #e3b341; border: 1px solid rgba(210,153,34,.32); }
+.b-orange { background: rgba(240,136,62,.16);  color: #ffa657; border: 1px solid rgba(240,136,62,.32); }
+.b-red    { background: rgba(248,81,73,.16);   color: #ff7b72; border: 1px solid rgba(248,81,73,.32); }
+.b-purple { background: rgba(188,140,255,.16); color: #d2a8ff; border: 1px solid rgba(188,140,255,.32); }
+.b-cyan   { background: rgba(57,208,216,.16);  color: #5eead4; border: 1px solid rgba(57,208,216,.32); }
+.b-muted  { background: rgba(125,143,163,.14); color: var(--muted); border: 1px solid rgba(125,143,163,.22); }
 
-/* Дни на станции */
-.days-ok   { color: #56d364; font-family: var(--mono); font-size: 12px; }
-.days-warn { color: #e3b341; font-family: var(--mono); font-size: 12px; }
-.days-crit { color: #ff7b72; font-family: var(--mono); font-size: 12px; }
-.days-na   { color: var(--muted);  font-family: var(--mono); font-size: 12px; }
-
-/* Переход */
-.scroll-tag {
-  display: inline-block; padding: 2px 8px; border-radius: 4px;
-  font-size: 10px; font-weight: 600;
-  background: rgba(188,140,255,.15); color: #d2a8ff; border: 1px solid rgba(188,140,255,.3);
+.wag-link {
+  font-family: var(--mono); font-weight: 700; color: #79c0ff; cursor: pointer;
+  padding: 2px 6px; border-radius: 5px; background: rgba(56,139,253,0.12); border: 1px solid rgba(56,139,253,0.28);
 }
-
-/* Светофор */
-.signal {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 22px; height: 22px; border-radius: 50%; font-size: 13px; flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-.sig-green  { background: rgba(63,185,80,.2);  box-shadow: 0 0 8px rgba(63,185,80,.45); color: #56d364; }
-.sig-yellow { background: rgba(210,153,34,.2); box-shadow: 0 0 8px rgba(210,153,34,.45); color: #e3b341; }
-.sig-orange { background: rgba(240,136,62,.2); box-shadow: 0 0 8px rgba(240,136,62,.45); color: #ffa657; }
-.sig-red    { background: rgba(248,81,73,.2);  box-shadow: 0 0 8px rgba(248,81,73,.45); color: #ff7b72; }
-.sig-grey   { background: rgba(125,143,163,.2); color: var(--muted); }
+.wag-link:hover { background: rgba(56,139,253,0.24); color: #fff; }
 
 /* ═══════════════════════════════════════════════════
-   MODAL (DEEP FROSTED GLASS DIALOGS)
+   MODALS
 ═══════════════════════════════════════════════════ */
 .modal-ov {
   display: none; position: fixed; inset: 0; z-index: 1000;
-  background: rgba(5, 8, 15, 0.74);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
-  align-items: center; justify-content: center;
+  background: rgba(5, 8, 15, 0.76); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  align-items: center; justify-content: center; padding: 16px;
 }
 .modal-ov.active { display: flex; }
 .modal-box {
-  background: rgba(16, 24, 40, 0.84);
-  backdrop-filter: var(--glass-blur-heavy);
-  -webkit-backdrop-filter: var(--glass-blur-heavy);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--rl); padding: 26px; width: 100%;
-  max-width: 520px; margin: 16px;
-  box-shadow: var(--shl), var(--glass-specular);
-  animation: mIn .24s cubic-bezier(.34,1.56,.64,1) both;
+  background: rgba(16, 24, 40, 0.90); backdrop-filter: var(--glass-blur-heavy);
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: var(--rl);
+  padding: 22px 24px; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
+  box-shadow: var(--shl), var(--glass-specular); animation: mIn .2s ease both;
 }
-.modal-xl { max-width: 940px; max-height: 90vh; overflow-y: auto; }
-@keyframes mIn { from { opacity: 0; transform: scale(.92) translateY(-10px); } to { opacity: 1; transform: none; } }
-.modal-title  { font-size: 15px; font-weight: 700; margin-bottom: 18px; color: var(--text-bright); }
-.modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.modal-xl { max-width: 1120px; }
+@keyframes mIn { from { opacity: 0; transform: scale(.95) translateY(-8px); } to { opacity: 1; transform: none; } }
+.modal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; }
+.modal-title { font-size: 15px; font-weight: 800; color: var(--text-bright); }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
 .form-row { display: grid; gap: 10px; margin-bottom: 12px; }
 .f2 { grid-template-columns: 1fr 1fr; }
 .f3 { grid-template-columns: 1fr 1fr 1fr; }
 
-/* ═══════════════════════════════════════════════════
-   PLAN BARS (Аналитика)
-═══════════════════════════════════════════════════ */
-.dev-bar  { height: 4px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 5px; }
-.dev-fill { height: 100%; border-radius: 4px; transition: width .6s cubic-bezier(.4,0,.2,1); }
-
-/* ═══════════════════════════════════════════════════
-   МАТРИЦА ДОРОГ
-═══════════════════════════════════════════════════ */
+/* Road matrix */
 .road-row {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  padding: 8px 12px; border-radius: var(--r);
-  background: var(--s2);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid var(--border);
-  cursor: pointer; transition: var(--tr);
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 12px;
+  border-radius: var(--r); background: var(--s2); border: 1px solid var(--border); cursor: pointer;
 }
 .road-row:hover { border-color: rgba(56, 139, 253, 0.35); background: var(--s3); }
-.road-name { font-weight: 700; font-size: 12px; width: 160px; flex-shrink: 0; color: var(--text-bright); }
-.road-stations {
-  display: none; margin: 2px 0 6px 8px;
-  border-left: 2px solid rgba(56, 139, 253, 0.4); padding-left: 12px;
-}
-.road-stations.open { display: block; }
-.stn-row {
-  display: flex; align-items: center; gap: 8px; padding: 5px 0;
-  font-size: 11px; border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-.stn-row:last-child { border-bottom: none; }
-.stn-name { width: 160px; flex-shrink: 0; color: var(--muted); }
+.road-stations { display: none; margin: 4px 0 8px 10px; border-left: 2px solid rgba(56,139,253,0.4); padding-left: 12px; }
+.stn-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 11.5px; border-bottom: 1px solid rgba(255,255,255,0.04); }
 
-/* ═══════════════════════════════════════════════════
-   ГАНТ
-═══════════════════════════════════════════════════ */
-.gantt-wrap { overflow-x: auto; border-radius: var(--r); }
-.gantt-row  { display: flex; align-items: center; min-height: 34px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
-.gantt-lbl  { width: 110px; flex-shrink: 0; font-family: var(--mono); font-size: 11px; padding: 0 10px; color: var(--muted); }
-.gantt-tl   { flex: 1; position: relative; height: 34px; min-width: 460px; }
-.gantt-grid { position: absolute; inset: 0; display: flex; }
-.gantt-day  { flex: 1; border-right: 1px solid rgba(255, 255, 255, 0.04); display: flex; align-items: center; justify-content: center; }
-.gantt-dhdr { font-size: 9px; color: var(--muted); text-align: center; line-height: 1.2; }
-.gantt-bar  {
-  position: absolute; height: 18px; border-radius: 4px; top: 8px;
-  display: flex; align-items: center; padding: 0 6px;
-  font-size: 10px; font-weight: 600; overflow: hidden; white-space: nowrap;
-  cursor: pointer; transition: opacity .2s;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-}
-.gantt-bar:hover { opacity: .9; filter: brightness(1.2); }
-.gantt-mplan { position: absolute; top: 2px; bottom: 2px; width: 2px; border-radius: 1px; background: rgba(255,255,255,.5); }
-.gantt-meta  { position: absolute; top: 2px; bottom: 2px; width: 2px; border-radius: 1px; background: var(--accent); box-shadow: 0 0 6px var(--accent); }
-
-/* ═══════════════════════════════════════════════════
-   DEFICIT BANNER
-═══════════════════════════════════════════════════ */
-.deficit-banner {
-  background: rgba(248, 81, 73, 0.10);
-  backdrop-filter: var(--glass-blur-sm);
-  -webkit-backdrop-filter: var(--glass-blur-sm);
-  border: 1px solid rgba(248, 81, 73, 0.3);
-  border-radius: var(--r); padding: 10px 16px; margin-bottom: 14px;
-  display: flex; align-items: center; gap: 10px; font-size: 12px; color: #ff7b72; font-weight: 600;
-  box-shadow: 0 2px 10px rgba(248, 81, 73, 0.15);
-}
-
-/* ═══════════════════════════════════════════════════
-   SEC TITLE
-═══════════════════════════════════════════════════ */
-.sec-title {
-  font-size: 10px; font-weight: 700; color: var(--muted);
-  text-transform: uppercase; letter-spacing: .08em;
-  margin: 18px 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; gap: 6px;
-}
-.dot-a { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); flex-shrink: 0; }
-
-/* ═══════════════════════════════════════════════════
-   EMPTY
-═══════════════════════════════════════════════════ */
-.empty { text-align: center; padding: 40px 16px; color: var(--muted); font-size: 12px; }
-.empty-ico { font-size: 36px; opacity: .35; margin-bottom: 10px; }
-
-/* ═══════════════════════════════════════════════════
-   RESPONSIVE
-═══════════════════════════════════════════════════ */
-@media (max-width: 1200px) {
-  .kpi-5 { grid-template-columns: repeat(3, 1fr); }
-  .g65,.g35 { grid-template-columns: 1fr; }
-}
-@media (max-width: 1024px) {
-  .pb { flex-direction: column; }
-  .sidebar { width: 100%; }
-  .kpi-auto { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 768px) {
-  .kpi-5,.kpi-4 { grid-template-columns: 1fr 1fr; }
-  .g2,.g3 { grid-template-columns: 1fr; }
-  .page { padding: 12px 12px 32px; }
-  .kbd-hint { display: none; }
-}
-@media print {
-  .hdr, .module-tabs, .sub-tabs-bar, .no-print, .ambient-mesh, .glass-noise-overlay { display: none !important; }
-  body { background: #fff !important; color: #000 !important; }
-}
-
-/* Строка фильтров в thead таблицы контура */
-#DL_contourFilterRow td {
-  background: rgba(30, 42, 66, 0.88);
-  border-bottom: 2px solid var(--border);
-  padding: 4px 5px;
-}
-#DL_contourFilterRow .ctrl {
-  height: 26px;
-  padding: 3px 6px;
-  font-size: 11px;
-  border-radius: 5px;
-  background: rgba(16, 24, 38, 0.7);
-}
-#DL_contourFilterRow .ctrl:focus {
-  border-color: var(--cyan);
-  box-shadow: 0 0 0 2px rgba(57,208,216,.2);
-}
-
-.frozen-banner {
-  background: rgba(240, 136, 62, 0.10);
-  backdrop-filter: var(--glass-blur-sm);
-  -webkit-backdrop-filter: var(--glass-blur-sm);
-  border: 1px solid rgba(240, 136, 62, 0.35);
-  border-radius: var(--r); padding: 10px 16px; margin-bottom: 12px;
-  color: #ffa657;
-}
-.daily-report-txt {
-  width: 100%; min-height: 280px; resize: vertical;
-  font-family: var(--mono); font-size: 12px; line-height: 1.7;
-  background: rgba(14, 21, 35, 0.7);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border); border-radius: var(--r);
-  color: var(--text); padding: 12px; outline: none;
-}
-.daily-report-txt:focus { border-color: var(--accent); }
-.turnover-bar-wrap {
-  background: rgba(255,255,255,0.08); border-radius: 3px; height: 6px;
-  width: 90px; overflow: hidden; display: inline-block; vertical-align: middle;
-}
-.turnover-bar-fill { height: 100%; border-radius: 3px; transition: width .5s cubic-bezier(.4,0,.2,1); }
-.deficit-row {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 8px 12px; border-radius: var(--r);
-  background: var(--s2);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border); margin-bottom: 7px; font-size: 11px;
-}
-.deficit-need { font-family: var(--mono); font-weight: 700; font-size: 13px; color: var(--text-bright); }
-.wagon-card-section { margin-bottom: 16px; }
-.wagon-card-section-title {
-  font-size: 10px; font-weight: 700; color: var(--muted);
-  text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; padding-bottom: 6px;
-  border-bottom: 1px solid var(--border);
-}
-
-/* ═══════════════════════════════════════════════════
-   СОВРЕМЕННЫЙ UI ДИЗАЙН ОТЧЁТОВ (LIQUID GLASS REPORT)
-═══════════════════════════════════════════════════ */
-.modal-report {
-  max-width: 1080px;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 26px 28px;
-  background: rgba(14, 21, 36, 0.88);
-  backdrop-filter: var(--glass-blur-heavy);
-  -webkit-backdrop-filter: var(--glass-blur-heavy);
-  border: 1px solid rgba(56, 139, 253, 0.35);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8), var(--glass-specular);
-}
-
+/* Reports & Daily */
 .rep-hdr {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 18px 22px;
-  background: linear-gradient(135deg, rgba(28, 40, 64, 0.75) 0%, rgba(18, 26, 44, 0.85) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--rl);
-  margin-bottom: 20px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: var(--glass-specular);
+  display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;
+  padding: 16px 20px; background: linear-gradient(135deg, rgba(28, 40, 64, 0.78), rgba(18, 26, 44, 0.88));
+  border: 1px solid rgba(255,255,255,0.12); border-radius: var(--rl); margin-bottom: 16px;
 }
-.rep-hdr::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0; height: 3px;
-  background: linear-gradient(90deg, var(--accent), var(--cyan), var(--green));
-  box-shadow: 0 0 12px var(--cyan);
-}
-.rep-title-box { display: flex; flex-direction: column; gap: 4px; }
-.rep-badge-pill {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
-  color: var(--cyan); background: rgba(57, 208, 216, 0.15);
-  border: 1px solid rgba(57, 208, 216, 0.35);
-  padding: 3px 10px; border-radius: 20px; width: fit-content;
-}
-.rep-main-title {
-  font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -0.01em; margin: 4px 0 2px;
-}
-.rep-sub-meta {
-  display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap;
-}
-.rep-meta-chip {
-  display: inline-flex; align-items: center; gap: 5px; background: rgba(0,0,0,0.3);
-  padding: 3px 9px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08);
-}
-
-.rep-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
-}
-.rep-kpi-tile {
-  background: rgba(22, 33, 54, 0.65);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 14px 16px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: var(--glass-specular);
-  transition: transform .18s, border-color .18s;
-}
-.rep-kpi-tile:hover {
-  transform: translateY(-2px);
-  border-color: rgba(56, 139, 253, 0.4);
-}
-.rep-kpi-tile-lbl {
-  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-  color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;
-}
-.rep-kpi-tile-val {
-  font-family: var(--mono); font-size: 24px; font-weight: 800; line-height: 1.1; margin-bottom: 4px; color: var(--text-bright);
-}
-.rep-kpi-tile-sub {
-  font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px;
-}
-
-.rep-decades-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 20px;
-}
-@media (max-width: 820px) {
-  .rep-decades-grid { grid-template-columns: 1fr; }
-}
-.rep-decade-card {
-  background: rgba(20, 30, 48, 0.65);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  position: relative;
-  overflow: hidden;
-  box-shadow: var(--glass-specular);
-}
-.rep-dec-hdr {
-  display: flex; justify-content: space-between; align-items: center;
-}
-.rep-dec-name { font-size: 12px; font-weight: 700; color: var(--text-bright); }
-.rep-dec-numbers {
-  display: flex; align-items: baseline; gap: 8px;
-}
-.rep-dec-fact { font-family: var(--mono); font-size: 22px; font-weight: 800; color: #fff; }
-.rep-dec-plan { font-size: 12px; color: var(--muted); }
-.rep-pbar-bg {
-  width: 100%; height: 7px; background: rgba(0,0,0,0.35); border-radius: 4px; overflow: hidden;
-}
-.rep-pbar-fill {
-  height: 100%; border-radius: 4px; transition: width .4s ease;
-}
-.rep-dec-footer {
-  display: flex; justify-content: space-between; align-items: center; font-size: 11px;
-}
-
-.rep-table-box {
-  background: rgba(16, 24, 40, 0.68);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--border);
-  border-radius: var(--rl);
-  overflow: hidden;
-  box-shadow: var(--glass-specular);
-}
-.rep-table-hdr {
-  padding: 12px 16px;
-  background: rgba(24, 35, 56, 0.7);
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.rep-table-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-.rep-table-scroll { max-height: 400px; overflow: auto; }
-.rep-modern-tbl {
-  width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px;
-}
-.rep-modern-tbl th {
-  background: rgba(22, 32, 52, 0.9);
-  color: var(--muted); font-size: 10px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: .06em; padding: 9px 12px;
-  border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5;
-}
-.rep-modern-tbl td {
-  padding: 8px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  color: var(--text); vertical-align: middle;
-}
-.rep-modern-tbl tbody tr:hover td {
-  background: rgba(47, 129, 247, 0.10);
-}
-.rep-wag-chip {
-  display: inline-block; font-family: var(--mono); font-weight: 700;
-  background: rgba(56, 139, 253, 0.16); border: 1px solid rgba(56, 139, 253, 0.35);
-  color: #79c0ff; padding: 2px 7px; border-radius: 5px; font-size: 11px;
-}
-.rep-badge {
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
-  border-radius: 12px; font-size: 11px; font-weight: 600; line-height: 1.3;
-}
-.rep-b-green  { background: rgba(63, 185, 80, 0.18); color: #56d364; border: 1px solid rgba(63, 185, 80, 0.35); }
-.rep-b-blue   { background: rgba(56, 139, 253, 0.18); color: #79c0ff; border: 1px solid rgba(56, 139, 253, 0.35); }
-.rep-b-yellow { background: rgba(210, 153, 34, 0.18); color: #e3b341; border: 1px solid rgba(210, 153, 34, 0.35); }
-.rep-b-purple { background: rgba(188, 140, 255, 0.18); color: #d2a8ff; border: 1px solid rgba(188, 140, 255, 0.35); }
-.rep-b-red    { background: rgba(248, 81, 73, 0.18); color: #ff7b72; border: 1px solid rgba(248, 81, 73, 0.35); }
-.rep-b-gray   { background: rgba(125, 143, 163, 0.18); color: var(--muted); border: 1px solid rgba(125, 143, 163, 0.3); }
-
-/* Переключатель вида суточного отчёта */
 .rep-tab-toggle {
-  display: inline-flex; background: rgba(16, 24, 38, 0.6); border: 1px solid var(--border);
+  display: inline-flex; background: rgba(16, 24, 38, 0.65); border: 1px solid var(--border);
   border-radius: var(--r); padding: 3px; gap: 3px;
 }
 .rep-tab-btn {
-  background: transparent; border: none; color: var(--muted); font-size: 11px;
-  font-weight: 600; font-family: var(--font); padding: 5px 11px; border-radius: 6px;
-  cursor: pointer; transition: all .15s ease;
+  background: transparent; border: none; color: var(--muted); font-size: 11.5px; font-weight: 600;
+  font-family: var(--font); padding: 5px 11px; border-radius: 6px; cursor: pointer;
 }
-.rep-tab-btn.active {
-  background: var(--accent); color: #fff; box-shadow: 0 2px 10px rgba(47,129,247,0.4);
+.rep-tab-btn.active { background: var(--accent); color: #fff; }
+.daily-report-txt {
+  width: 100%; min-height: 300px; resize: vertical; font-family: var(--mono); font-size: 12px; line-height: 1.65;
+  background: rgba(14, 21, 35, 0.75); border: 1px solid var(--border); border-radius: var(--r); color: var(--text); padding: 12px;
 }
+.empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 12px; }
+.empty-ico { font-size: 32px; opacity: .35; margin-bottom: 8px; }
 
-/* ═══════════════════════════════════════════════════
-   FALLBACK / REDUCED GLASS MODE (Классический режим)
-═══════════════════════════════════════════════════ */
-body.glass-reduced .ambient-mesh,
-body.glass-reduced .glass-noise-overlay {
-  display: none !important;
+/* Import modal category pills */
+.cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.cat-pill {
+  padding: 5px 11px; border-radius: 20px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--muted);
 }
-body.glass-reduced {
-  background: #111820 !important;
-}
-body.glass-reduced .card,
-body.glass-reduced .kpi-card,
-body.glass-reduced .hdr,
-body.glass-reduced .module-tabs,
-body.glass-reduced .sub-tabs-bar,
-body.glass-reduced .modal-box,
-body.glass-reduced .modal-report,
-body.glass-reduced .rep-hdr,
-body.glass-reduced .rep-kpi-tile,
-body.glass-reduced .rep-decade-card,
-body.glass-reduced .rep-table-box,
-body.glass-reduced .ctrl,
-body.glass-reduced thead th {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-body.glass-reduced .card,
-body.glass-reduced .kpi-card,
-body.glass-reduced .rep-table-box {
-  background: #1a2233 !important;
-}
-body.glass-reduced .hdr {
-  background: #0d1117 !important;
-}
-body.glass-reduced .module-tabs {
-  background: #161e2c !important;
-}
-body.glass-reduced .sub-tabs-bar {
-  background: #111820 !important;
-}
-body.glass-reduced .modal-box,
-body.glass-reduced .modal-report {
-  background: #161e2c !important;
-}
+.cat-pill.active { background: rgba(47,129,247,0.22); border-color: var(--accent2); color: #fff; }
 
+/* Classic Mode Fallback */
+body.glass-reduced .ambient-mesh { display: none !important; }
+body.glass-reduced { background: #111820 !important; }
+body.glass-reduced .card, body.glass-reduced .kpi-card, body.glass-reduced .hdr,
+body.glass-reduced .sub-tabs-bar, body.glass-reduced .modal-box {
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: #182232 !important;
+}
+body.glass-reduced .hdr { background: #0d1117 !important; }
+
+@media (max-width: 1220px) {
+  .g-top { grid-template-columns: 1fr; }
+}
+@media (max-width: 820px) {
+  .g2, .g3, .kpi-4, .f2, .f3 { grid-template-columns: 1fr; }
+  .page { padding: 12px 12px 36px; }
+}
+@media print {
+  .hdr, .sub-tabs-bar, .no-print, .ambient-mesh { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .modal-ov { position: static; background: #fff; }
+  .modal-box { box-shadow: none; border: none; max-height: none; color: #000; background: #fff; }
+}
 </style>
 </head>
 <body>
 
-<!-- Ambient Dynamic Mesh Background (Liquid Glass Light Spheres) -->
-<div id="ambientMesh" class="ambient-mesh" aria-hidden="true">
+<div class="ambient-mesh" aria-hidden="true">
   <div class="mesh-orb orb-1"></div>
   <div class="mesh-orb orb-2"></div>
   <div class="mesh-orb orb-3"></div>
-  <div class="mesh-orb orb-4"></div>
 </div>
-<div class="glass-noise-overlay" aria-hidden="true"></div>
-
-<!-- SVG Filter Definitions for Liquid Glass Refraction & Dispersion -->
-<svg class="liquid-glass-svg-defs" style="position:fixed;width:0;height:0;pointer-events:none;opacity:0" aria-hidden="true">
-  <defs>
-    <!-- Liquid Glass Refraction Displacement (inspired by liquid-glass-react) -->
-    <filter id="liquidGlassFilter" x="-10%" y="-10%" width="120%" height="120%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.012" numOctaves="2" result="noise" />
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G" result="displaced" />
-      <feBlend in="SourceGraphic" in2="displaced" mode="screen" />
-    </filter>
-    <filter id="liquidGlassLens">
-      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="1" result="noise" />
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="3" xChannelSelector="R" yChannelSelector="B" />
-    </filter>
-  </defs>
-</svg>
 
 <div id="pbar"></div>
 <div id="toastBox"></div>
-
-<!-- ════════════════════════════════════════════════════
-     МОДАЛЬНЫЕ ОКНА
-════════════════════════════════════════════════════ -->
-
-<!-- [М1] Комментарий к вагону (Наряд) -->
-<div id="commentModal" class="modal-ov">
-  <div class="modal-box">
-    <div class="modal-title">💬 Комментарий к вагону</div>
-    <textarea id="commentText" rows="4" class="ctrl" style="resize:vertical;" placeholder="Введите комментарий…"></textarea>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('commentModal')">Отмена</button>
-      <button class="btn btn-primary" onclick="NZ_saveComment()">Сохранить</button>
-    </div>
-  </div>
-</div><!-- /commentModal -->
-
-<!-- [М1.5] Статус вагона (Наряд) -->
-<div id="statusModal" class="modal-ov">
-  <div class="modal-box">
-    <div class="modal-title">🚃 Изменить статус вагона</div>
-    <div class="form-row f2">
-      <div>
-        <label class="field-lbl">Номер вагона</label>
-        <input id="st-wagon-num" class="ctrl" readonly style="background:var(--s3);color:var(--muted);">
-      </div>
-      <div>
-        <label class="field-lbl">Текущий статус</label>
-        <input id="st-current-status" class="ctrl" readonly style="background:var(--s3);color:var(--muted);">
-      </div>
-    </div>
-    <div class="form-row f2">
-      <div>
-        <label class="field-lbl">Новый статус <span class="req">*</span></label>
-        <select id="st-new-status" class="ctrl" onchange="NZ_onStatusChange()">
-          <option value="На ПЛК">🏭 На ПЛК</option>
-          <option value="Отправлен">✓ Отправлен</option>
-        </select>
-      </div>
-      <div>
-        <label class="field-lbl">Дата отправления</label>
-        <input type="date" id="st-departure-date" class="ctrl" onchange="NZ_syncDepDateToDecade()">
-      </div>
-    </div>
-    <div class="form-row f2">
-      <div>
-        <label class="field-lbl">Тип груза <span class="req">*</span></label>
-        <select id="st-cargo-type" class="ctrl">
-          <option value="Порожний">□ Порожний</option>
-          <option value="Груженый">📦 Груженый</option>
-          <option value="Брак">⚠ Брак</option>
-        </select>
-      </div>
-      <div>
-        <label class="field-lbl">Суток на станции</label>
-        <input id="st-days-count" class="ctrl" readonly style="background:var(--s3);color:var(--muted);">
-      </div>
-    </div>
-    <div id="st-decade-row" class="form-row f2" style="display:none;border-top:1px solid var(--border);padding-top:10px;margin-top:2px;">
-      <div>
-        <label class="field-lbl">Декада отправки <span class="req">*</span></label>
-        <select id="st-decade" class="ctrl">
-          <option value="1">1-я декада</option>
-          <option value="2">2-я декада</option>
-          <option value="3">3-я декада</option>
-        </select>
-      </div>
-      <div>
-        <label class="field-lbl">Месяц отправки <span class="req">*</span></label>
-        <input type="month" id="st-departure-month" class="ctrl">
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('statusModal')">Отмена</button>
-      <button class="btn btn-primary" onclick="NZ_saveStatus()">Сохранить</button>
-    </div>
-  </div>
-</div>
-
-<!-- [М2] Месячный отчёт (Наряд) -->
-<div id="reportModal" class="modal-ov">
-  <div class="modal-box modal-report">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;" class="no-print">
-      <div class="modal-title" style="margin-bottom:0">📊 Месячный сводный отчёт</div>
-      <button class="btn btn-ghost btn-sm" onclick="closeModal('reportModal')">✕</button>
-    </div>
-    <div id="reportContent" style="color:var(--text)"></div>
-    <div class="modal-footer no-print">
-      <button class="btn btn-ghost" onclick="closeModal('reportModal')">Закрыть</button>
-      <button class="btn btn-success" onclick="NZ_exportXLSX()">⬇ Excel</button>
-      <button class="btn btn-ghost" onclick="NZ_exportCSV()">⬇ CSV</button>
-      <button class="btn btn-primary" onclick="NZ_exportPDF()">📄 PDF</button>
-      <button class="btn btn-ghost" onclick="window.print()">🖨 Печать</button>
-    </div>
-  </div>
-</div>
-
-<!-- [М3] Событие дислокации -->
-<div id="eventModal" class="modal-ov">
-  <div class="modal-box">
-    <div class="modal-title">📌 Зарегистрировать событие</div>
-    <div class="form-row f2">
-      <div>
-        <label class="field-lbl">Номер вагона <span class="req">*</span></label>
-        <input id="ev-wagon" class="ctrl" placeholder="12345678" maxlength="8" autocomplete="off">
-      </div>
-      <div>
-        <label class="field-lbl">Тип события <span class="req">*</span></label>
-        <select id="ev-type" class="ctrl" onchange="DL_onEvTypeChange()">
-          <option value="">— выберите —</option>
-          <option value="ПРИВЛЕЧЕН">ПРИВЛЕЧЕН</option>
-          <option value="ОТПРАВЛЕН_ПОСЛЕ_ВЫГРУЗКИ">ОТПРАВЛЕН ПОСЛЕ ВЫГРУЗКИ</option>
-          <option value="ПРОМЕЖУТОЧНАЯ_ДИСЛОКАЦИЯ">ПРОМЕЖУТОЧНАЯ ДИСЛОКАЦИЯ</option>
-          <option value="ПРИБЫЛ_НА_ПЛК">ПРИБЫЛ НА ПЛК</option>
-          <option value="ЗАБРАКОВАН">ЗАБРАКОВАН</option>
-          <option value="ОТПРАВЛЕН_В_РЕМОНТ">ОТПРАВЛЕН В РЕМОНТ</option>
-          <option value="НАХОЖДЕНИЕ_В_РЕМОНТЕ">НАХОЖДЕНИЕ В РЕМОНТЕ</option>
-          <option value="ПРИБЫЛ_ИЗ_РЕМОНТА">ПРИБЫЛ ИЗ РЕМОНТА</option>
-          <option value="ПОГРУЖЕН">ПОГРУЖЕН</option>
-          <option value="ОТПРАВЛЕН_С_ПЛК">ОТПРАВЛЕН С ПЛК</option>
-        </select>
-      </div>
-    </div>
-    <div class="form-row f2">
-      <div>
-        <label class="field-lbl">Дата / Время <span class="req">*</span></label>
-        <input id="ev-dt" type="datetime-local" class="ctrl">
-      </div>
-      <div>
-        <label class="field-lbl">Состояние вагона</label>
-        <select id="ev-state" class="ctrl">
-          <option value="Порожний">Порожний</option>
-          <option value="Груженый">Груженый</option>
-        </select>
-      </div>
-    </div>
-    <div class="form-row f2">
-      <div>
-        <label class="field-lbl">Дорога дислокации</label>
-        <input id="ev-road" class="ctrl" placeholder="Наименование дороги" autocomplete="off">
-      </div>
-      <div>
-        <label class="field-lbl">Станция дислокации</label>
-        <input id="ev-station" class="ctrl" placeholder="Наименование станции" autocomplete="off">
-      </div>
-    </div>
-    <div class="form-row f2">
-      <div>
-        <label class="field-lbl">Наименование оператора</label>
-        <input id="ev-operator" class="ctrl" placeholder="ФГК, ПГК, Рента и др." autocomplete="off">
-      </div>
-      <div>
-        <label class="field-lbl">Примечание</label>
-        <input id="ev-note" class="ctrl" placeholder="№ акта, ВУ-23 и др." autocomplete="off">
-      </div>
-    </div>
-    <div id="ev-plan-row" class="form-row f2" style="display:none">
-      <div>
-        <label class="field-lbl">Декада подачи на ПЛК</label>
-        <div style="display:grid;grid-template-columns:90px 1fr;gap:6px;">
-          <select id="ev-plan-decade" class="ctrl" onchange="DL_onPlanDecadeChange()">
-            <option value="1">1-я дек.</option>
-            <option value="2">2-я дек.</option>
-            <option value="3">3-я дек.</option>
-          </select>
-          <input id="ev-plan-month" type="month" class="ctrl" onchange="DL_onPlanDecadeChange()">
-        </div>
-      </div>
-      <div>
-        <label class="field-lbl">Плановая дата подачи</label>
-        <input id="ev-plan-date" type="date" class="ctrl" title="Заполняется автоматически из декады и месяца">
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="closeModal('eventModal')">Отмена</button>
-      <button class="btn btn-primary" onclick="DL_saveEvent()">Сохранить</button>
-    </div>
-  </div>
-</div>
-
-<!-- [М4] История вагона -->
-<div id="historyModal" class="modal-ov">
-  <div class="modal-box modal-xl">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <div class="modal-title" style="margin-bottom:0" id="historyTitle">История вагона</div>
-      <button class="btn btn-ghost btn-sm" onclick="closeModal('historyModal')">✕</button>
-    </div>
-    <div id="historyContent"></div>
-  </div>
-</div>
-
-
-<!-- [М5] Суточный оперативный отчёт -->
-<div id="dailyReportModal" class="modal-ov">
-  <div class="modal-box modal-report">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;" class="no-print">
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-        <div class="modal-title" style="margin-bottom:0">📋 Оперативный суточный отчёт</div>
-        <div class="rep-tab-toggle">
-          <button class="rep-tab-btn active" id="btnDailyVisual" onclick="switchDailyView('visual')">📊 Дашборд</button>
-          <button class="rep-tab-btn" id="btnDailyText" onclick="switchDailyView('text')">📝 Текст для чатов</button>
-        </div>
-      </div>
-      <button class="btn btn-ghost btn-sm" onclick="closeModal('dailyReportModal')">✕</button>
-    </div>
-    <div id="dailyReportVisual"></div>
-    <div id="dailyReportTextView" style="display:none;">
-      <textarea id="dailyReportText" class="daily-report-txt" readonly></textarea>
-    </div>
-    <div class="modal-footer no-print">
-      <button class="btn btn-ghost" onclick="closeModal('dailyReportModal')">Закрыть</button>
-      <button class="btn btn-ghost" onclick="window.print()">🖨 Печать</button>
-      <button class="btn btn-success" onclick="copyDailyReport()">📋 Скопировать текст</button>
-    </div>
-  </div>
-</div>
-
-<!-- [М6] Карточка вагона (сквозная история) -->
-<div id="wagonCardModal" class="modal-ov">
-  <div class="modal-box modal-xl">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <div class="modal-title" style="margin-bottom:0" id="wagonCardTitle">🚃 Вагон</div>
-      <button class="btn btn-ghost btn-sm" onclick="closeModal('wagonCardModal')">✕</button>
-    </div>
-    <div id="wagonCardContent" style="max-height:70vh;overflow-y:auto;"></div>
-  </div>
-</div>
 
 <!-- ════════════════════════════════════════════════════
      HEADER
 ════════════════════════════════════════════════════ -->
 <header class="hdr no-print">
   <div class="hdr-inner">
-    <div class="logo-mark">П</div>
+    <div class="logo-mark">ПС</div>
     <div>
-      <div class="logo-text">ПЛК «ШИПОВКА»</div>
-      <div class="logo-sub">Единый диспетчерский инструмент</div>
+      <div class="logo-text">ПЛК «Светлый»</div>
+      <div class="logo-sub">Контроль дислокации КР · ст. Шиповка (КЛГ)</div>
     </div>
     <div class="hdr-div"></div>
-    <span class="hdr-module" id="hdrModuleName">Наряд-заказы</span>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <label class="field-lbl" for="reportMonth" style="margin:0;">Месяц:</label>
+      <input type="month" id="reportMonth" class="ctrl ctrl-sm" style="width:142px;" onchange="changeMonth()">
+    </div>
     <div class="hdr-spacer"></div>
-    <span class="kbd-hint"><kbd>Ctrl</kbd>+<kbd>F</kbd> поиск &nbsp;<kbd>Esc</kbd> сброс</span>
-    <button class="btn btn-ghost btn-sm" id="btnToggleGlass" onclick="toggleLiquidGlassMode()" title="Режим Liquid Glass" style="border-color:rgba(56,139,253,0.35);color:var(--cyan);background:rgba(56,139,253,0.12);">✨ Liquid Glass</button>
     <div class="live-dot"></div>
     <span class="hdr-time" id="hdrTime"></span>
-    <!-- Кнопки Наряд-заказы -->
-    <div id="hdrActionsNZ" style="display:flex;gap:6px;margin-left:8px;">
-      <button class="btn btn-success btn-sm" onclick="NZ_generateReport()">📊 Отчёт</button>
-      <button class="btn btn-primary btn-sm" onclick="NZ_generateDailyReport()">📋 Суточный</button>
-      <button class="btn btn-ghost btn-sm"   onclick="NZ_exportXLSX()">⬇ Excel</button>
-      <button class="btn btn-ghost btn-sm"   onclick="NZ_exportCSV()">⬇ CSV</button>
-      <button class="btn btn-ghost btn-sm"   onclick="NZ_exportJSON()">💾 Бэкап</button>
-      <button class="btn btn-warning btn-sm" onclick="NZ_importData()">📥 Импорт</button>
+    <div class="hdr-actions">
+      <button class="btn btn-cyan btn-sm" onclick="el('xlsxInput').click()">📂 Загрузить Excel</button>
+      <button class="btn btn-primary btn-sm" onclick="openAddWagonModal()">＋ Заказать вагон</button>
+      <button class="btn btn-ghost btn-sm" onclick="openDailyReport()">📋 Суточный</button>
+      <button class="btn btn-success btn-sm" onclick="openMonthReport()">📊 Сводный</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportXLSX()">⬇ Excel</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportBackupJSON()">💾 Бэкап</button>
+      <button class="btn btn-warning btn-sm" onclick="el('jsonImportInput').click()">📥 Импорт JSON</button>
+      <button class="btn btn-ghost btn-sm" id="btnToggleGlass" onclick="toggleLiquidGlassMode()" title="Переключить режим стекла">✨ Glass</button>
     </div>
-    <!-- Кнопки Дислокация -->
-    <div id="hdrActionsDL" style="display:none;gap:6px;margin-left:8px;">
-      <button class="btn btn-primary btn-sm" onclick="openModal('eventModal')">＋ Событие</button>
-      <button class="btn btn-success btn-sm" onclick="el('DL_xlsxInput').click()">📂 Дислокация из файла</button>
-      <button class="btn btn-ghost btn-sm"   onclick="DL_exportJSON()">💾 Бэкап</button>
-      <button class="btn btn-warning btn-sm" onclick="DL_importJSON()">📥 Импорт</button>
-    </div>
-    <input type="file" id="DL_xlsxInput" accept=".xlsx,.xls" style="display:none" onchange="DL_importDislo(event)">
-    <input type="file" id="DL_jsonInput" accept=".json,application/json" style="display:none" onchange="DL_handleImport(event)">
+    <input type="file" id="xlsxInput" accept=".xlsx,.xls" style="display:none" onchange="handleExcelFileSelect(event)">
+    <input type="file" id="jsonImportInput" accept=".json,application/json" style="display:none" onchange="handleBackupImport(event)">
   </div>
 </header>
 
 <!-- ════════════════════════════════════════════════════
-     МОДУЛЬНЫЕ ВКЛАДКИ
+     SUB TABS
 ════════════════════════════════════════════════════ -->
-<div class="module-tabs no-print">
-  <div class="module-tabs-inner">
-    <button class="module-tab active" onclick="switchModule('nz')">📋 Наряд-заказы и план</button>
-    <button class="module-tab" onclick="switchModule('dl')">🗺 Дислокация и подсыл</button>
+<nav class="sub-tabs-bar no-print">
+  <div class="sub-tabs-inner">
+    <button class="sub-tab active" data-tab="main" onclick="switchTab('main')">📊 Реестр и декады</button>
+    <button class="sub-tab" data-tab="approach" onclick="switchTab('approach')">🗺 Подход по КЛГ и Операторы</button>
+    <button class="sub-tab" data-tab="repair" onclick="switchTab('repair')">🔧 Ремонт и Брак</button>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════
+     TAB 1: ГЛАВНЫЙ ДАШБОРД И РЕЕСТР ВАГОНОВ
+════════════════════════════════════════════════════ -->
+<section id="tab-main" class="sub-panel active">
+  <div class="page">
+
+    <!-- Миграционный баннер (если есть старые данные в localStorage) -->
+    <div id="legacyMigrateBanner" class="alert-banner alert-info" style="display:none;">
+      <span>ℹ Обнаружены данные от предыдущей версии отчёта (Шиповка / НЗ / ДЛ) в браузере. Перенести их в новый контур ПЛК «Светлый»?</span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary btn-xs" onclick="migrateFromLegacyStorage()">Перенести данные</button>
+        <button class="btn btn-ghost btn-xs" onclick="dismissLegacyBanner()">Скрыть</button>
+      </div>
+    </div>
+
+    <!-- Dropzone Excel -->
+    <div id="excelDropZone" class="upload-strip no-print">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span style="font-size:20px;">📥</span>
+        <div>
+          <div style="font-weight:700;color:var(--text-bright);font-size:12.5px;">Загрузка дислокации из рассылки Excel (.xlsx)</div>
+          <div id="lastUploadMeta" style="font-size:11px;color:var(--muted);">Перетащите файл сюда или нажмите кнопку справа — парсер обновит дислокацию, рассчитает дату прибытия на Шиповку по столбцу F и предложит новые вагоны.</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn btn-cyan btn-sm" onclick="el('xlsxInput').click()">📂 Выбрать файл рассылки</button>
+      </div>
+    </div>
+
+    <!-- Frozen >72h alert -->
+    <div id="frozenBanner" class="alert-banner alert-warn" style="display:none;"></div>
+
+    <!-- KPI Row -->
+    <div class="kpi-row kpi-auto" id="kpiRow"></div>
+
+    <!-- Decade Plans + Charts -->
+    <div class="g-top">
+      <!-- План и факт по декадам -->
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">🎯 План и факт прибытия по декадам</span>
+          <span style="font-size:11px;color:var(--muted);">Факт = прибытие на ст. Шиповка</span>
+        </div>
+        <div class="card-body">
+          <div class="g3" id="decadeCards"></div>
+        </div>
+      </div>
+
+      <!-- График План / Прибыло / В подходе -->
+      <div class="card">
+        <div class="card-hdr"><span class="card-title">📊 План vs Прибыло vs Подход</span></div>
+        <div class="card-body" style="padding:8px;"><div id="chartDecades" style="height:210px;"></div></div>
+      </div>
+
+      <!-- График этапов -->
+      <div class="card">
+        <div class="card-hdr"><span class="card-title">🔵 Структура парка</span></div>
+        <div class="card-body" style="padding:8px;"><div id="chartStages" style="height:210px;"></div></div>
+      </div>
+    </div>
+
+    <!-- Главная таблица реестра -->
+    <div class="card">
+      <div class="card-hdr">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="card-title">🚃 Реестр привлечённых вагонов КР</span>
+          <span id="tableCountBadge" class="badge b-blue">0</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <select id="fltStage" class="ctrl ctrl-sm" style="width:auto;" onchange="renderTable()">
+            <option value="">Все этапы</option>
+            <option value="ON_PLK">На ПЛК (Шиповка)</option>
+            <option value="EN_ROUTE_SHIPOVKA">В пути на Шиповку</option>
+            <option value="UNLOADING_KLG">Под выгрузкой / ход КЛГ</option>
+            <option value="PLANNED">Заказан (нет дислокации)</option>
+            <option value="DEPARTED">Отправлен с ПЛК</option>
+            <option value="REPAIR">Ремонт / Брак</option>
+          </select>
+          <select id="fltDecade" class="ctrl ctrl-sm" style="width:auto;" onchange="renderTable()">
+            <option value="">Все декады</option>
+            <option value="1">1-я декада</option>
+            <option value="2">2-я декада</option>
+            <option value="3">3-я декада</option>
+          </select>
+          <select id="fltOperator" class="ctrl ctrl-sm" style="width:auto;max-width:170px;" onchange="renderTable()">
+            <option value="">Все операторы</option>
+          </select>
+          <select id="fltRoad" class="ctrl ctrl-sm" style="width:auto;" onchange="renderTable()">
+            <option value="">Все дороги</option>
+          </select>
+          <select id="fltAlert" class="ctrl ctrl-sm" style="width:auto;" onchange="renderTable()">
+            <option value="">Все записи</option>
+            <option value="frozen">Простой &gt; 72 ч</option>
+            <option value="no_arr">Без даты прибытия</option>
+            <option value="on_plk_no_dep">На ПЛК без отправки</option>
+          </select>
+          <input id="fltSearch" class="ctrl ctrl-sm" placeholder="🔍 № вагона, станция, оператор…" style="width:205px;" oninput="debouncedRenderTable()">
+          <button class="btn btn-ghost btn-sm" onclick="resetFilters()" title="Сбросить фильтры (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" onclick="setSort('num')">№ Вагона</th>
+              <th class="sortable" onclick="setSort('operator')">Оператор</th>
+              <th class="sortable" onclick="setSort('decade')">Декада</th>
+              <th class="sortable" onclick="setSort('stage')">Этап</th>
+              <th class="sortable" onclick="setSort('station')">Дислокация (Дор. · Ст.)</th>
+              <th>Опер. / Назначение / Км</th>
+              <th class="sortable" onclick="setSort('calcArrival')">Расч. приб.</th>
+              <th class="sortable" onclick="setSort('arrivalDate')">Дата прибытия</th>
+              <th class="sortable" onclick="setSort('departureDate')">Дата отправления</th>
+              <th class="sortable" onclick="setSort('dwell')">На ПЛК, сут.</th>
+              <th>Комментарий</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody id="wagonTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════
+     TAB 2: ПОДХОД ПО КЛГ И ОПЕРАТОРЫ
+════════════════════════════════════════════════════ -->
+<section id="tab-approach" class="sub-panel">
+  <div class="page">
+    <div class="g2">
+      <div class="card" style="align-self:start;">
+        <div class="card-hdr">
+          <span class="card-title">🏢 Сводка по операторам (месяц)</span>
+          <span id="operatorSummaryCount" style="font-size:11px;color:var(--muted);"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Оператор</th>
+                <th>Всего</th>
+                <th>Прибыло</th>
+                <th>На ПЛК</th>
+                <th>В подходе</th>
+                <th>Отправлено</th>
+                <th>Ср. простой</th>
+              </tr>
+            </thead>
+            <tbody id="operatorSummaryTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="align-self:start;">
+        <div class="card-hdr">
+          <span class="card-title">🗺 Распределение по дорогам и станциям</span>
+          <span id="roadMatrixCount" style="font-size:11px;color:var(--muted);"></span>
+        </div>
+        <div class="card-body" style="padding:12px;">
+          <div id="roadMatrixBody" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════
+     TAB 3: РЕМОНТ И БРАК
+════════════════════════════════════════════════════ -->
+<section id="tab-repair" class="sub-panel">
+  <div class="page">
+    <div class="kpi-row kpi-4" id="repairKpiRow"></div>
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-title">🔧 Вагоны в ремонте и браке</span>
+        <span id="repairCountBadge" style="font-size:11px;color:var(--muted);"></span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>№ Вагона</th>
+              <th>Оператор</th>
+              <th>Декада</th>
+              <th>Признак</th>
+              <th>Дорога · Станция</th>
+              <th>Состояние КР</th>
+              <th>На ст., сут.</th>
+              <th>Комментарий</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody id="repairTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════════════
+     MODAL 1: ПРЕДПРОСМОТР ИМПОРТА EXCEL
+════════════════════════════════════════════════════ -->
+<div id="importModal" class="modal-ov">
+  <div class="modal-box modal-xl">
+    <div class="modal-hdr">
+      <div>
+        <div class="modal-title">📂 Разбор файла дислокации: <span id="impFileName" style="color:var(--cyan);">—</span></div>
+        <div id="impFileStats" style="font-size:11.5px;color:var(--muted);margin-top:3px;"></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('importModal')">✕</button>
+    </div>
+
+    <!-- Дата среза и массовые настройки -->
+    <div class="form-row f3" style="background:rgba(255,255,255,0.03);padding:12px;border-radius:var(--r);border:1px solid var(--border);">
+      <div>
+        <label class="field-lbl">Дата среза файла (для расчёта прибытия от ст. F) <span class="req">*</span></label>
+        <input type="date" id="impFileDate" class="ctrl ctrl-sm" onchange="recomputeImportPreview()">
+      </div>
+      <div>
+        <label class="field-lbl">Месяц учёта для новых вагонов</label>
+        <input type="month" id="impTargetMonth" class="ctrl ctrl-sm">
+      </div>
+      <div>
+        <label class="field-lbl">Декада по умолчанию для выбранных новых</label>
+        <select id="impTargetDecade" class="ctrl ctrl-sm">
+          <option value="1">1-я декада (1–10)</option>
+          <option value="2">2-я декада (11–20)</option>
+          <option value="3">3-я декада (21–31)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Сводка авто-обновлений -->
+    <div id="impAutoSummary" style="margin-bottom:12px;"></div>
+
+    <!-- Секция кандидатов на отправку -->
+    <div id="impDeparturesBox" style="display:none;margin-bottom:14px;"></div>
+
+    <!-- Новые вагоны из Excel -->
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <div class="cat-tabs" id="impCategoryTabs" style="margin-bottom:0;"></div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <input id="impSearch" class="ctrl ctrl-sm" placeholder="Фильтр (№, станция, собств.)…" style="width:200px;" oninput="renderImportNewTable()">
+        <button class="btn btn-ghost btn-xs" onclick="toggleAllImportCategory(true)">✓ Выбрать категорию</button>
+        <button class="btn btn-ghost btn-xs" onclick="toggleAllImportCategory(false)">✕ Снять</button>
+      </div>
+    </div>
+
+    <div class="tbl-wrap" style="max-height:360px;">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:32px;"><input type="checkbox" id="impCheckAllVisible" onchange="toggleVisibleImportCheckboxes(this.checked)"></th>
+            <th>№ Вагона</th>
+            <th>Категория</th>
+            <th>Собственник / Оператор</th>
+            <th>Состояние КР</th>
+            <th>Дорога · Станция</th>
+            <th>Назнач. (Км)</th>
+            <th>На ст., сут. (F)</th>
+            <th>Выч. прибытие / Прогноз</th>
+            <th>Декада</th>
+          </tr>
+        </thead>
+        <tbody id="impNewTbody"></tbody>
+      </table>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('importModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="applyExcelImport()">✓ Применить обновления и добавить выбранные (<span id="impSelectedCount">0</span>)</button>
+    </div>
   </div>
 </div>
 
 <!-- ════════════════════════════════════════════════════
-     МОДУЛЬ 1: НАРЯД-ЗАКАЗЫ
+     MODAL 2: ДОБАВИТЬ / РЕДАКТИРОВАТЬ ВАГОН
 ════════════════════════════════════════════════════ -->
-<div id="module-nz" class="module-panel active">
-  <div class="page">
+<div id="wagonModal" class="modal-ov">
+  <div class="modal-box" style="max-width:680px;">
+    <div class="modal-hdr">
+      <div class="modal-title" id="wmTitle">🚃 Карточка вагона</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('wagonModal')">✕</button>
+    </div>
+    <input type="hidden" id="wmId">
+    <div class="form-row f3">
+      <div>
+        <label class="field-lbl">Номер вагона (8 цифр) <span class="req">*</span></label>
+        <input id="wmNum" class="ctrl mono" maxlength="8" placeholder="52468436" autocomplete="off">
+      </div>
+      <div>
+        <label class="field-lbl">Оператор <span class="req">*</span></label>
+        <input id="wmOperator" class="ctrl" list="operatorsDatalist" placeholder="Наименование оператора" autocomplete="off">
+        <datalist id="operatorsDatalist"></datalist>
+      </div>
+      <div>
+        <label class="field-lbl">Месяц заказа <span class="req">*</span></label>
+        <input type="month" id="wmMonth" class="ctrl">
+      </div>
+    </div>
 
-    <!-- KPI -->
-    <div class="kpi-row kpi-auto mb" id="NZ_kpiGrid"></div>
+    <div class="form-row f3">
+      <div>
+        <label class="field-lbl">Декада заказа <span class="req">*</span></label>
+        <select id="wmDecade" class="ctrl">
+          <option value="1">1-я декада (1–10)</option>
+          <option value="2">2-я декада (11–20)</option>
+          <option value="3">3-я декада (21–31)</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-lbl">Дата прибытия на Шиповку</label>
+        <input type="date" id="wmArrival" class="ctrl">
+      </div>
+      <div>
+        <label class="field-lbl">Дата отправления с Шиповки</label>
+        <input type="date" id="wmDeparture" class="ctrl">
+      </div>
+    </div>
 
-    <!-- Body -->
-    <div class="pb">
+    <div class="form-row f2">
+      <div>
+        <label class="field-lbl">Этап (принудительно или авто)</label>
+        <select id="wmStageOverride" class="ctrl">
+          <option value="">Авто (по дислокации и датам)</option>
+          <option value="PLANNED">Заказан (ожидаем)</option>
+          <option value="UNLOADING_KLG">Под выгрузкой / ход КЛГ</option>
+          <option value="EN_ROUTE_SHIPOVKA">В пути на Шиповку</option>
+          <option value="ON_PLK">На ПЛК (Шиповка)</option>
+          <option value="DEPARTED">Отправлен с ПЛК</option>
+          <option value="REPAIR">В ремонте</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;color:var(--text);">
+          <input type="checkbox" id="wmDefect" style="width:16px;height:16px;accent-color:var(--red);">
+          <span>Брак / технический отказ (не учитывать в факте)</span>
+        </label>
+      </div>
+    </div>
 
-      <!-- Sidebar -->
-      <aside class="sidebar no-print">
-        <div class="card">
-          <div class="card-hdr"><span class="card-title">Данные заказа</span></div>
-          <div class="card-body" style="padding:14px;">
-            <form id="NZ_wagonForm" style="display:flex;flex-direction:column;gap:11px;">
-              <div>
-                <label class="field-lbl">Номер вагона <span class="req">*</span></label>
-                <input type="text" id="NZ_wagonNum" required placeholder="12345678" class="ctrl" autocomplete="off" maxlength="8">
-              </div>
-              <div>
-                <label class="field-lbl">Оператор <span class="req">*</span></label>
-                <input type="text" id="NZ_operator" required placeholder="Наименование оператора" class="ctrl" autocomplete="off">
-              </div>
-              <div>
-                <label class="field-lbl">Месяц учёта</label>
-                <input type="month" id="NZ_reportMonth" required class="ctrl" onchange="NZ_changeMonth()">
-              </div>
-              <input type="hidden" id="NZ_decade" value="1">
-              <div>
-                <label class="field-lbl">Тип груза</label>
-                <select id="NZ_cargoType" class="ctrl">
-                  <option value="Порожний">Порожний</option>
-                  <option value="Груженый">Груженый</option>
-                  <option value="Брак">Брак</option>
-                </select>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <div>
-                  <label class="field-lbl">Прибытие <span class="req">*</span></label>
-                  <input type="date" id="NZ_arrivalDate" required class="ctrl" onchange="NZ_autoDetectDecade()">
-                </div>
-                <div>
-                  <label class="field-lbl">Отправка</label>
-                  <input type="date" id="NZ_departureDate" class="ctrl">
-                </div>
-              </div>
-              <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:2px;">➕ Добавить вагон</button>
-            </form>
-          </div>
-        </div>
+    <div>
+      <label class="field-lbl">Комментарий</label>
+      <textarea id="wmComment" rows="2" class="ctrl" placeholder="Примечания диспетчера…"></textarea>
+    </div>
 
-        <!-- Режим переходящих: автоматический (прибыл в пред. месяце + отправлен груженым в текущем = факт текущего) -->
+    <div id="wmDisloSnapshot" style="margin-top:14px;"></div>
+    <div id="wmHistoryList" style="margin-top:12px;"></div>
 
-        <div class="card">
-          <div class="card-hdr"><span class="card-title">📋 План на декады</span></div>
-          <div class="card-body" style="padding:14px;display:flex;flex-direction:column;gap:9px;">
-            <div><label class="field-lbl">1-я декада</label><input type="number" id="NZ_plan1" min="0" placeholder="0" onchange="NZ_savePlans()" class="ctrl"></div>
-            <div><label class="field-lbl">2-я декада</label><input type="number" id="NZ_plan2" min="0" placeholder="0" onchange="NZ_savePlans()" class="ctrl"></div>
-            <div><label class="field-lbl">3-я декада</label><input type="number" id="NZ_plan3" min="0" placeholder="0" onchange="NZ_savePlans()" class="ctrl"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-hdr"><span class="card-title">📈 Аналитика</span></div>
-          <div class="card-body" style="padding:12px 14px;">
-            <div id="NZ_statsContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
-          </div>
-        </div>
-
-        <div class="card" id="NZ_deficitCard">
-          <div class="card-hdr"><span class="card-title">🎯 Дефицит декады</span></div>
-          <div class="card-body" style="padding:12px 14px;">
-            <div id="NZ_deficitDetail"></div>
-          </div>
-        </div>
-
-        <div class="card" style="border-color:rgba(47,129,247,.2);">
-          <div class="card-hdr"><span class="card-title" style="color:var(--accent);">📅 Новый месяц</span></div>
-          <div class="card-body" style="padding:12px 14px;">
-            <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="NZ_prepareNewMonth()">Подготовить новый месяц</button>
-            <p style="font-size:11px;color:var(--muted);margin-top:7px;line-height:1.5;">Переносит незавершённые вагоны</p>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Main area -->
-      <main class="main-area">
-        <div class="g2">
-          <div class="card">
-            <div class="card-hdr"><span class="card-title">📊 План vs Факт (декады)</span></div>
-            <div class="card-body" style="padding:10px;overflow:hidden;"><div id="NZ_barChart" style="height:210px;"></div></div>
-          </div>
-          <div class="card">
-            <div class="card-hdr"><span class="card-title">🔵 Распределение статусов</span></div>
-            <div class="card-body" style="padding:10px;overflow:hidden;"><div id="NZ_pieChart" style="height:210px;"></div></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-hdr">
-            <span class="card-title">🚃 Список вагонов</span>
-            <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
-              <select id="NZ_filterOperator" class="ctrl ctrl-sm" style="width:auto;" onchange="NZ_filterWagons()"><option value="">Все операторы</option></select>
-              <select id="NZ_filterDecade" class="ctrl ctrl-sm" style="width:auto;" onchange="NZ_filterWagons()">
-                <option value="all">Все декады</option>
-                <option value="1">1-я</option>
-                <option value="2">2-я</option>
-                <option value="3">3-я</option>
-              </select>
-              <select id="NZ_filterTransition" class="ctrl ctrl-sm" style="width:auto;" onchange="NZ_filterWagons()">
-                <option value="all">Все вагоны</option>
-                <option value="regular">Обычные</option>
-                <option value="transition">Переходящие</option>
-              </select>
-              <input type="text" id="NZ_searchInput" placeholder="🔍 Поиск…" class="ctrl ctrl-sm" style="width:150px;" oninput="NZ_debouncedFilter()">
-              <button class="btn btn-ghost btn-sm" onclick="NZ_resetFilters()" title="Сбросить фильтры (Esc)">✕</button>
-              <span id="NZ_totalCount" style="font-size:11px;color:var(--muted);white-space:nowrap;"></span>
-            </div>
-          </div>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr>
-                <th>№ Вагона</th><th>Оператор</th><th>Декада</th><th>Тип груза</th>
-                <th>Статус</th><th>Прибытие</th><th>Отправка</th><th>Суток на ст.</th>
-                <th>Переход</th><th>Комментарий</th><th>Действия</th>
-              </tr></thead>
-              <tbody id="NZ_wagonTbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </main>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="wmDeleteBtn" onclick="deleteWagonFromModal()" style="margin-right:auto;display:none;">Удалить</button>
+      <button class="btn btn-ghost" onclick="closeModal('wagonModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="saveWagonModal()">Сохранить</button>
     </div>
   </div>
-</div><!-- /module-nz -->
+</div>
 
 <!-- ════════════════════════════════════════════════════
-     МОДУЛЬ 2: ДИСЛОКАЦИЯ
+     MODAL 3: СУТОЧНЫЙ ОПЕРАТИВНЫЙ ОТЧЁТ
 ════════════════════════════════════════════════════ -->
-<div id="module-dl" class="module-panel">
-
-  <!-- Вложенные вкладки -->
-  <div class="sub-tabs-bar no-print">
-    <div class="sub-tabs-inner">
-      <button class="sub-tab active" onclick="switchSubTab('dislo')">🗺 Дислокация</button>
-      <button class="sub-tab" onclick="switchSubTab('decade')">📅 Декада подачи</button>
-      <button class="sub-tab" onclick="switchSubTab('repair')">🔧 Ремонт</button>
-      <button class="sub-tab" onclick="switchSubTab('events')">📋 Журнал событий</button>
-      <button class="sub-tab" onclick="switchSubTab('turnover')">⏱ Оборот</button>
-    </div>
-  </div>
-
-  <!-- SUB: Дислокация -->
-  <div id="sub-dislo" class="sub-panel active">
-    <div class="page">
-      <div class="kpi-row kpi-auto" id="DL_kpiRow"></div>
-      <div id="DL_deficitBanner1"></div>
-      <div id="DL_frozenAlert" style="display:none;"></div>
-      <div class="g65 mt">
-        <div class="card">
-          <div class="card-hdr">
-            <span class="card-title">🚃 Все вагоны в контуре</span>
-            <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
-              <select id="DL_fltStatus" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderContour()">
-                <option value="">Все статусы</option>
-                <option value="Привлечен (под выгрузкой)">Привлечен (под выгрузкой)</option>
-                <option value="Привлечен (в пути порожний)">Привлечен (в пути порожний)</option>
-                <option value="На ПЛК (ожидание погрузки)">На ПЛК (ожидание погрузки)</option>
-                <option value="В ремонте (вне ПЛК)">В ремонте (вне ПЛК)</option>
-                <option value="Погружен (ожидание отправления)">Погружен (ожидание отправления)</option>
-              </select>
-              <select id="DL_fltOwner" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderContour()">
-                <option value="">Все собственники</option>
-              </select>
-              <select id="DL_fltKRState" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderContour()">
-                <option value="">Все состояния КР</option>
-              </select>
-              <select id="DL_fltRoad" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderContour()">
-                <option value="">Все дороги</option>
-              </select>
-              <input id="DL_fltSearch" class="ctrl ctrl-sm" placeholder="🔍 Поиск…" style="width:130px;" oninput="DL_debouncedContour()">
-              <button class="btn btn-ghost btn-sm" onclick="DL_resetContourFilters()" title="Сбросить фильтры (Esc)">✕</button>
-              <span id="DL_contourCount" style="font-size:11px;color:var(--muted);white-space:nowrap;"></span>
-            </div>
-          </div>
-          <div class="tbl-wrap-lg">
-            <table>
-              <thead>
-                <tr>
-                  <th>Вагон</th><th>Статус</th><th>Собственник</th><th>Дорога</th><th>Станция</th>
-                  <th>Сост.</th><th>На ст., сут.</th><th>Км до</th>
-                  <th>Дорога · Ст. назначения</th><th>Расч. прибытие</th>
-                  <th>Плановая подача</th><th>НЗ</th><th>Риск</th><th>Действия</th>
-                </tr>
-                <tr id="DL_contourFilterRow" style="background:var(--s3);">
-                  <td style="padding:4px 6px;"><input id="DL_thWagon" class="ctrl ctrl-sm" placeholder="№…" style="width:100%;min-width:70px;font-family:var(--mono);font-size:11px;" oninput="DL_debouncedContour()"></td>
-                  <td style="padding:4px 6px;"><select id="DL_thStatus" class="ctrl ctrl-sm" style="width:100%;min-width:90px;font-size:11px;" onchange="DL_renderContour()">
-                    <option value="">Все</option>
-                    <option value="Привлечен (под выгрузкой)">Под выгрузкой</option>
-                    <option value="Привлечен (в пути порожний)">В пути пор.</option>
-                    <option value="На ПЛК (ожидание погрузки)">На ПЛК</option>
-                    <option value="В ремонте (вне ПЛК)">В ремонте</option>
-                    <option value="Погружен (ожидание отправления)">Погружен</option>
-                  </select></td>
-                  <td style="padding:4px 6px;"><select id="DL_thOwner" class="ctrl ctrl-sm" style="width:100%;min-width:80px;font-size:11px;" onchange="DL_renderContour()"><option value="">Все</option></select></td>
-                  <td style="padding:4px 6px;"><select id="DL_thRoad" class="ctrl ctrl-sm" style="width:100%;min-width:80px;font-size:11px;" onchange="DL_renderContour()"><option value="">Все</option></select></td>
-                  <td style="padding:4px 6px;"><input id="DL_thStation" class="ctrl ctrl-sm" placeholder="Станция…" style="width:100%;min-width:80px;font-size:11px;" oninput="DL_debouncedContour()"></td>
-                  <td style="padding:4px 6px;"><select id="DL_thState" class="ctrl ctrl-sm" style="width:100%;font-size:11px;" onchange="DL_renderContour()">
-                    <option value="">Все</option>
-                    <option value="Груженый">Груж.</option>
-                    <option value="Порожний">Пор.</option>
-                  </select></td>
-                  <td colspan="3" style="padding:4px 6px;"></td>
-                  <td style="padding:4px 6px;"><input id="DL_thArrival" class="ctrl ctrl-sm" placeholder="дд.мм…" style="width:100%;min-width:70px;font-size:11px;" oninput="DL_debouncedContour()"></td>
-                  <td style="padding:4px 6px;"><select id="DL_thDecade" class="ctrl ctrl-sm" style="width:100%;font-size:11px;" onchange="DL_renderContour()">
-                    <option value="">Все</option>
-                    <option value="1">1-я дек.</option>
-                    <option value="2">2-я дек.</option>
-                    <option value="3">3-я дек.</option>
-                  </select></td>
-                  <td style="padding:4px 6px;"><select id="DL_thNZ" class="ctrl ctrl-sm" style="width:100%;font-size:11px;" onchange="DL_renderContour()">
-                    <option value="">Все</option>
-                    <option value="yes">В НЗ</option>
-                    <option value="no">Нет в НЗ</option>
-                  </select></td>
-                  <td style="padding:4px 6px;"><select id="DL_thRisk" class="ctrl ctrl-sm" style="width:100%;font-size:11px;" onchange="DL_renderContour()">
-                    <option value="">Все</option>
-                    <option value="red">🔴 Срыв</option>
-                    <option value="orange">🟠 Риск</option>
-                    <option value="yellow">🟡 Грань</option>
-                    <option value="green">🟢 Норма</option>
-                    <option value="grey">⚫ Потеря</option>
-                  </select></td>
-                  <td style="padding:4px 6px;"><button class="btn btn-ghost btn-xs" onclick="DL_resetContourFilters()" title="Сбросить все фильтры" style="width:100%;">✕</button></td>
-                </tr>
-              </thead>
-              <tbody id="DL_contourTbody"></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="card" style="align-self:start;">
-          <div class="card-hdr">
-            <span class="card-title">🗺 Дорога / Станция</span>
-            <span id="DL_roadCount" style="font-size:11px;color:var(--muted);"></span>
-          </div>
-          <div class="card-body" style="padding:10px;">
-            <div id="DL_roadMatrix" style="display:flex;flex-direction:column;gap:5px;"></div>
-          </div>
+<div id="dailyReportModal" class="modal-ov">
+  <div class="modal-box modal-xl">
+    <div class="modal-hdr no-print">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div class="modal-title">📋 Суточная сводка — ПЛК «Светлый»</div>
+        <div class="rep-tab-toggle">
+          <button class="rep-tab-btn active" id="btnDailyVisual" onclick="switchDailyView('visual')">📊 Карточка</button>
+          <button class="rep-tab-btn" id="btnDailyText" onclick="switchDailyView('text')">📝 Текст для чата</button>
         </div>
       </div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('dailyReportModal')">✕</button>
+    </div>
+    <div id="dailyVisualBody"></div>
+    <div id="dailyTextBody" style="display:none;">
+      <textarea id="dailyReportText" class="daily-report-txt" readonly></textarea>
+    </div>
+    <div class="modal-footer no-print">
+      <button class="btn btn-ghost" onclick="closeModal('dailyReportModal')">Закрыть</button>
+      <button class="btn btn-ghost" onclick="window.print()">🖨 Печать</button>
+      <button class="btn btn-success" onclick="copyDailyText()">📋 Скопировать текст</button>
     </div>
   </div>
-
-  <!-- SUB: Декада -->
-  <div id="sub-decade" class="sub-panel">
-    <div class="page">
-      <div class="kpi-row kpi-4 mb" id="DL_decadeKpiRow"></div>
-      <div id="DL_deficitBanner2"></div>
-      <div class="g65">
-        <div class="card">
-          <div class="card-hdr">
-            <span class="card-title">📅 Гант — контроль декады подачи</span>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <input id="DL_ganttDate" type="date" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderGantt()">
-              <span style="font-size:11px;color:var(--muted);">← базовая дата</span>
-            </div>
-          </div>
-          <div class="card-body" style="padding:10px 0 0;">
-            <div class="gantt-wrap" id="DL_ganttWrap"></div>
-          </div>
-        </div>
-        <div class="card" style="align-self:start;">
-          <div class="card-hdr"><span class="card-title">В декаде подачи</span></div>
-          <div class="tbl-wrap">
-            <table>
-              <thead><tr><th>Вагон</th><th>Плановая дата</th><th>Δ сут.</th><th>Риск</th></tr></thead>
-              <tbody id="DL_decadeTbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- SUB: Ремонт -->
-  <div id="sub-repair" class="sub-panel">
-    <div class="page">
-      <div class="kpi-row kpi-4 mb" id="DL_repairKpiRow"></div>
-      <div class="card">
-        <div class="card-hdr">
-          <span class="card-title">🔧 Вагоны в ремонте</span>
-          <span id="DL_repairCount" style="font-size:11px;color:var(--muted);"></span>
-        </div>
-        <div class="tbl-wrap-lg">
-          <table>
-            <thead><tr>
-              <th>Вагон</th><th>Дорога ремонта</th><th>Станция / Депо</th>
-              <th>Отправлен в ремонт</th><th>Суток в ремонте</th>
-              <th>Норматив, сут.</th><th>Превышение</th><th>Прогноз возврата</th><th>Примечание</th>
-            </tr></thead>
-            <tbody id="DL_repairTbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- SUB: Журнал событий -->
-  <div id="sub-events" class="sub-panel">
-    <div class="page">
-      <div class="card">
-        <div class="card-hdr">
-          <span class="card-title">📋 Журнал событий дислокации</span>
-          <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;">
-            <select id="DL_evFltType" class="ctrl ctrl-sm" style="width:auto;" onchange="DL_renderEventsTable()">
-              <option value="">Все типы</option>
-              <option value="ПРИВЛЕЧЕН">ПРИВЛЕЧЕН</option>
-              <option value="ОТПРАВЛЕН_ПОСЛЕ_ВЫГРУЗКИ">ОТПРАВЛЕН ПОСЛЕ ВЫГРУЗКИ</option>
-              <option value="ПРОМЕЖУТОЧНАЯ_ДИСЛОКАЦИЯ">ПРОМЕЖУТОЧНАЯ ДИСЛОКАЦИЯ</option>
-              <option value="ПРИБЫЛ_НА_ПЛК">ПРИБЫЛ НА ПЛК</option>
-              <option value="ЗАБРАКОВАН">ЗАБРАКОВАН</option>
-              <option value="ОТПРАВЛЕН_В_РЕМОНТ">ОТПРАВЛЕН В РЕМОНТ</option>
-              <option value="НАХОЖДЕНИЕ_В_РЕМОНТЕ">НАХОЖДЕНИЕ В РЕМОНТЕ</option>
-              <option value="ПРИБЫЛ_ИЗ_РЕМОНТА">ПРИБЫЛ ИЗ РЕМОНТА</option>
-              <option value="ПОГРУЖЕН">ПОГРУЖЕН</option>
-              <option value="ОТПРАВЛЕН_С_ПЛК">ОТПРАВЛЕН С ПЛК</option>
-            </select>
-            <input id="DL_evFltWagon" class="ctrl ctrl-sm" placeholder="🔍 № вагона" style="width:120px;" oninput="DL_renderEventsTable()">
-            <button class="btn btn-danger btn-sm" onclick="if(confirm('Очистить журнал?')){DL_DB.events=[];DL_saveDB();DL_renderAll();}">🗑 Очистить</button>
-            <span id="DL_evCount" style="font-size:11px;color:var(--muted);white-space:nowrap;"></span>
-          </div>
-        </div>
-        <div class="tbl-wrap-lg">
-          <table>
-            <thead><tr>
-              <th>Вагон</th><th>Тип события</th><th>Дата / Время</th>
-              <th>Дорога</th><th>Станция</th><th>Состояние</th><th>Оператор</th><th>Примечание</th><th></th>
-            </tr></thead>
-            <tbody id="DL_eventsTbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- SUB: Оборот -->
-  <div id="sub-turnover" class="sub-panel">
-    <div class="page">
-      <div class="kpi-row kpi-4 mb" id="DL_turnoverKpiRow"></div>
-      <div class="card">
-        <div class="card-hdr">
-          <span class="card-title">⏱ Оборот вагона по операторам (привлечение → отправка с ПЛК)</span>
-          <span style="font-size:11px;color:var(--muted)">Сут. = дней от ПРИВЛЕЧЕН до ОТПРАВЛЕН С ПЛК</span>
-        </div>
-        <div class="tbl-wrap-lg" id="DL_turnoverContent">
-          <div class="empty"><div class="empty-ico">⏱</div>Нет данных</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-</div><!-- /module-dl -->
-
-<input type="file" id="NZ_importFile" accept=".json" style="display:none" onchange="NZ_handleImport(event)">
+</div>
 
 <!-- ════════════════════════════════════════════════════
-     JAVASCRIPT
+     MODAL 4: МЕСЯЧНЫЙ СВОДНЫЙ ОТЧЁТ
 ════════════════════════════════════════════════════ -->
+<div id="monthReportModal" class="modal-ov">
+  <div class="modal-box modal-xl">
+    <div class="modal-hdr no-print">
+      <div class="modal-title">📊 Месячный сводный отчёт — ПЛК «Светлый»</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('monthReportModal')">✕</button>
+    </div>
+    <div id="monthReportBody"></div>
+    <div class="modal-footer no-print">
+      <button class="btn btn-ghost" onclick="closeModal('monthReportModal')">Закрыть</button>
+      <button class="btn btn-success" onclick="exportXLSX()">⬇ Excel (.xlsx)</button>
+      <button class="btn btn-primary" onclick="exportPDF()">📄 PDF</button>
+      <button class="btn btn-ghost" onclick="window.print()">🖨 Печать</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
