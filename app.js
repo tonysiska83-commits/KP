@@ -2715,6 +2715,65 @@ function DL_renderAll() {
 }
 
 /* ══════════════════════════════════════════════════
+   LIQUID GLASS INTERACTIVE ENGINE & THEME CONTROL
+══════════════════════════════════════════════════ */
+function initLiquidGlass() {
+  try {
+    const saved = localStorage.getItem('PLK_GLASS_MODE');
+    if (saved === 'classic') {
+      document.body.classList.add('glass-reduced');
+    }
+    updateGlassBtnState();
+
+    // Mouse specular reflection tracking (dynamic cursor-following lens highlight)
+    let ticking = false;
+    document.addEventListener('mousemove', (e) => {
+      if (ticking || document.body.classList.contains('glass-reduced')) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const card = e.target.closest('.card, .kpi-card, .btn, .rep-decade-card, .rep-kpi-tile');
+        if (card) {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+          card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        }
+        ticking = false;
+      });
+    }, { passive: true });
+  } catch (err) {
+    console.warn('[LiquidGlass] Init error:', err);
+  }
+}
+
+function toggleLiquidGlassMode() {
+  const isReduced = document.body.classList.toggle('glass-reduced');
+  try {
+    localStorage.setItem('PLK_GLASS_MODE', isReduced ? 'classic' : 'liquid');
+  } catch (e) {}
+  updateGlassBtnState();
+  if (typeof toast === 'function') {
+    toast(isReduced ? 'Режим: Классический интерфейс' : 'Режим: Liquid Glass активирован ✨', 'info');
+  }
+}
+
+function updateGlassBtnState() {
+  const btn = el('btnToggleGlass');
+  if (!btn) return;
+  const isReduced = document.body.classList.contains('glass-reduced');
+  if (isReduced) {
+    btn.innerHTML = '◻ Classic';
+    btn.style.borderColor = 'var(--border)';
+    btn.style.color = 'var(--muted)';
+    btn.style.background = 'rgba(255,255,255,0.05)';
+  } else {
+    btn.innerHTML = '✨ Liquid Glass';
+    btn.style.borderColor = 'rgba(56, 139, 253, 0.4)';
+    btn.style.color = 'var(--cyan)';
+    btn.style.background = 'rgba(56, 139, 253, 0.12)';
+  }
+}
+
+/* ══════════════════════════════════════════════════
    INIT
 ══════════════════════════════════════════════════ */
 document.addEventListener('DOMContentLoaded', () => {
@@ -2726,6 +2785,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const now = new Date();
   el('DL_ganttDate').value = now.toISOString().slice(0,10);
   el('ev-dt').value        = now.toISOString().slice(0,16);
+
+  // Инициализация Liquid Glass движка
+  initLiquidGlass();
 
   // Первый рендер активного модуля
   NZ_renderAll();
